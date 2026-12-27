@@ -8,15 +8,20 @@
   </header>
 
   <div class="main">
+    <div v-if="!canEdit" class="card warn" style="margin-bottom:16px">
+      Estás en modo lectura (operador): puedes ver el quiz, pero no modificarlo.
+    </div>
+
     <!-- Quiz form -->
     <div class="card" style="margin-bottom:16px">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-        <h2 style="font-size:18px;margin:0">{{ isNew ? 'Nuevo quiz' : 'Editar quiz' }}</h2>
+        <h2 style="font-size:18px;margin:0">{{ isNew ? 'Nuevo quiz' : canEdit ? 'Editar quiz' : 'Ver quiz' }}</h2>
         <span class="badge" :class="quiz.published ? 'ok' : 'dr'">
           {{ quiz.published ? 'Publicado' : 'Borrador' }}
         </span>
       </div>
 
+      <fieldset :disabled="!canEdit" style="border:0;padding:0;margin:0">
       <div class="form-grid">
         <div class="span2">
           <label for="f1">Título</label>
@@ -55,7 +60,8 @@
       </p>
       <p v-if="poolWarning" class="err">{{ poolWarning }}</p>
 
-      <div style="display:flex;justify-content:flex-end;margin-top:14px">
+      </fieldset>
+      <div v-if="canEdit" style="display:flex;justify-content:flex-end;margin-top:14px">
         <button class="btn" @click="saveQuiz">Guardar quiz</button>
       </div>
     </div>
@@ -66,7 +72,7 @@
         <h2 style="font-size:16px;margin:0">Banco de preguntas ({{ quiz.questions.length }})</h2>
         <div class="acts">
           <button class="btn sec sm" @click="runPreview" :disabled="!quiz.questions.length">Probar sorteo</button>
-          <button class="btn sm" @click="openQuestion(null)" :disabled="isNew">
+          <button v-if="canEdit" class="btn sm" @click="openQuestion(null)" :disabled="isNew">
             + Agregar pregunta
           </button>
         </div>
@@ -78,7 +84,7 @@
 
       <template v-else>
         <!-- Bulk upload bar -->
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--bd)">
+        <div v-if="canEdit" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--bd)">
           <span class="mu" style="font-size:13px">Carga masiva:</span>
           <button class="btn sec sm" @click="downloadTemplate">↓ Descargar plantilla</button>
           <label class="btn sec sm" style="cursor:pointer;font-weight:600">
@@ -133,8 +139,8 @@
                 </td>
                 <td>
                   <div class="acts">
-                    <button class="btn sec sm" @click="openQuestion(item.q.id)">Editar</button>
-                    <button class="btn dg sm" @click="confirmDeleteQ(item.q.id, item.q.prompt)">Eliminar</button>
+                    <button class="btn sec sm" @click="openQuestion(item.q.id)">{{ canEdit ? 'Editar' : 'Ver' }}</button>
+                    <button v-if="canEdit" class="btn dg sm" @click="confirmDeleteQ(item.q.id, item.q.prompt)">Eliminar</button>
                   </div>
                 </td>
               </tr>
@@ -159,8 +165,9 @@
   <!-- Question modal -->
   <div v-if="qModal.open" class="modal" style="align-items:flex-start;overflow:auto;padding:20px">
     <div class="card" style="max-width:620px;width:100%;margin:0">
-      <h2 style="margin-bottom:14px">{{ qModal.id === null ? 'Nueva pregunta' : 'Editar pregunta' }}</h2>
+      <h2 style="margin-bottom:14px">{{ qModal.id === null ? 'Nueva pregunta' : canEdit ? 'Editar pregunta' : 'Ver pregunta' }}</h2>
 
+      <fieldset :disabled="!canEdit" style="border:0;padding:0;margin:0">
       <label for="qp">Enunciado</label>
       <textarea id="qp" v-model="qModal.prompt"></textarea>
       <p v-if="qErr.prompt" class="err">{{ qErr.prompt }}</p>
@@ -212,9 +219,10 @@
       <label for="qx" style="margin-top:14px">Explicación (opcional)</label>
       <textarea id="qx" v-model="qModal.explanation" style="min-height:60px"></textarea>
 
+      </fieldset>
       <div class="acts" style="justify-content:flex-end;margin-top:16px">
-        <button class="btn sec" @click="qModal.open = false">Cancelar</button>
-        <button class="btn" @click="saveQuestion">Guardar pregunta</button>
+        <button class="btn sec" @click="qModal.open = false">{{ canEdit ? 'Cancelar' : 'Cerrar' }}</button>
+        <button v-if="canEdit" class="btn" @click="saveQuestion">Guardar pregunta</button>
       </div>
     </div>
   </div>
@@ -287,8 +295,8 @@
       </p>
       <div class="acts" style="justify-content:flex-end;margin-top:16px">
         <button class="btn sec" @click="importState.open = false">Cancelar</button>
-        <button class="btn" :disabled="importState.valid.length === 0" @click="confirmImport">
-          Importar {{ importState.valid.length }} pregunta(s)
+        <button class="btn" :disabled="importState.valid.length === 0 || importing" @click="confirmImport">
+          {{ importing ? 'Importando…' : `Importar ${importState.valid.length} pregunta(s)` }}
         </button>
       </div>
     </div>
@@ -307,6 +315,7 @@ import * as XLSX from 'xlsx'
 const store = useAppStore()
 const router = useRouter()
 const route = useRoute()
+const canEdit = computed(() => store.canEdit)
 
 const quizId = computed(() => route.params.id as string)
 const isNew = computed(() => quizId.value === 'new')
@@ -648,15 +657,29 @@ async function handleFile(ev: Event) {
   importState.open = true
 }
 
+const importing = ref(false)
+
+/** En Drive se guarda el quiz UNA sola vez con todas las preguntas nuevas. */
 async function confirmImport() {
-  for (const row of importState.valid) {
-    const options: Option[] = row.options.map((label, i) => ({ id: newId(), label, isCorrect: i === row.correctIndex }))
-    await store.addQuestion(quiz.id, { prompt: row.prompt, options, explanation: row.explanation, isPinned: row.isPinned || row.fixedPosition !== null, fixedPosition: row.fixedPosition })
+  importing.value = true
+  try {
+    const list = importState.valid.map(row => ({
+      prompt: row.prompt,
+      options: row.options.map((label, i) => ({ id: newId(), label, isCorrect: i === row.correctIndex })),
+      explanation: row.explanation,
+      isPinned: row.isPinned || row.fixedPosition !== null,
+      fixedPosition: row.fixedPosition,
+    }))
+    await store.addQuestions(quiz.id, list)
+    const found = store.quizzes.find(q => q.id === quiz.id)
+    if (found) quiz.questions = found.questions
+    importState.open = false
+    showToast(`${list.length} pregunta(s) importadas`)
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : 'Error al importar')
+  } finally {
+    importing.value = false
   }
-  const found = store.quizzes.find(q => q.id === quiz.id)
-  if (found) quiz.questions = found.questions
-  importState.open = false
-  showToast(`${importState.valid.length} pregunta(s) importadas`)
 }
 
 // Logout

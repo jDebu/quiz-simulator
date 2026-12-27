@@ -25,7 +25,7 @@
           {{ submitting ? 'Verificando…' : 'Ingresar' }}
         </button>
 
-        <p v-if="!supabaseEnabled" class="mu" style="margin-top:14px;text-align:center">
+        <p v-if="isLocal" class="mu" style="margin-top:14px;text-align:center">
           Demo: usuario <b>admin</b> con cualquier contraseña.
         </p>
         <p class="mu" style="text-align:center;margin-top:10px">
@@ -41,11 +41,13 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '../store'
 import { SUPABASE_ENABLED } from '../lib/supabase'
+import { BACKEND } from '../store'
 
 const store = useAppStore()
 const router = useRouter()
 
 const supabaseEnabled = SUPABASE_ENABLED
+const isLocal = BACKEND === 'local'
 const email = ref('')
 const password = ref('')
 const errors = ref<Record<string, string>>({})

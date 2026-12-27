@@ -38,19 +38,28 @@
         </div>
         <p v-if="errors.exam" class="err">{{ errors.exam }}</p>
 
-        <label for="us">Usuario</label>
+        <label for="us">{{ isDrive ? 'Nombre y apellido' : 'Usuario' }}</label>
         <input id="us" v-model="username" autocomplete="username" :class="{ 'err-border': errors.username }" />
         <p v-if="errors.username" class="err">{{ errors.username }}</p>
 
-        <label for="pw">Contraseña</label>
-        <input id="pw" v-model="password" type="password" autocomplete="current-password" :class="{ 'err-border': errors.password }" />
-        <p v-if="errors.password" class="err">{{ errors.password }}</p>
+        <label v-if="!isDrive" for="pw">Contraseña</label>
+        <input v-if="!isDrive" id="pw" v-model="password" type="password" autocomplete="current-password" :class="{ 'err-border': errors.password }" />
+        <p v-if="!isDrive && errors.password" class="err">{{ errors.password }}</p>
 
         <p v-if="errors.general" class="err" style="margin-top:10px">{{ errors.general }}</p>
 
         <button class="btn full" @click="submit" :disabled="submitting">
           {{ submitting ? 'Iniciando…' : 'Iniciar simulación' }}
         </button>
+
+        <div v-if="isDrive" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)">
+          <label for="rc">¿Ya empezaste? Retoma con tu código</label>
+          <div style="display:flex;gap:8px">
+            <input id="rc" v-model="resumeCode" placeholder="XXXX-XXXX" autocomplete="off" style="text-transform:uppercase" @keyup.enter="resume" />
+            <button class="btn sec" :disabled="resuming || !resumeCode.trim()" @click="resume">Retomar</button>
+          </div>
+          <p v-if="errors.resume" class="err">{{ errors.resume }}</p>
+        </div>
 
         <p class="mu" style="margin-top:14px;text-align:center">
           ¿Eres administrador?
@@ -62,19 +71,46 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useAppStore } from '../store'
 import type { Quiz } from '../store'
+import { BACKEND } from '../store'
 
 const store = useAppStore()
 const router = useRouter()
+const route = useRoute()
 
 const examQuery = ref('')
 const selectedExam = ref<Quiz | null>(null)
 const username = ref('')
 const password = ref('')
 const showList = ref(false)
+const isDrive = BACKEND === 'drive'
+const resumeCode = ref(isDrive ? store.savedAttemptCode() : '')
+const resuming = ref(false)
+
+// Enlace único /e/CODE redirige a /?e=CODE: se retoma el examen automáticamente
+onMounted(() => {
+  const code = String(route.query.e ?? '')
+  if (isDrive && code) {
+    resumeCode.value = code
+    void resume()
+  }
+})
+
+async function resume() {
+  resuming.value = true
+  errors.value = {}
+  try {
+    await store.resumeAttempt(resumeCode.value)
+    router.push('/exam')
+  } catch (err) {
+    errors.value = { resume: err instanceof Error ? err.message : 'No se pudo retomar el examen' }
+  } finally {
+    resuming.value = false
+  }
+}
 const errors = ref<Record<string, string>>({})
 
 const filteredExams = computed(() =>
@@ -98,13 +134,13 @@ const submitting = ref(false)
 async function submit() {
   const e: Record<string, string> = {}
   if (!selectedExam.value) e.exam = 'Selecciona un tipo de examen.'
-  if (!username.value.trim()) e.username = 'Ingresa tu usuario.'
-  if (!password.value) e.password = 'Ingresa tu contraseña.'
+  if (!username.value.trim()) e.username = isDrive ? 'Ingresa tu nombre.' : 'Ingresa tu usuario.'
+  if (!isDrive && !password.value) e.password = 'Ingresa tu contraseña.'
   errors.value = e
   if (Object.keys(e).length) return
 
   // Admin redirect via student login
-  if (username.value.trim().toLowerCase() === 'admin') {
+  if (BACKEND === 'local' && username.value.trim().toLowerCase() === 'admin') {
     store.login('admin', true)
     router.push('/admin')
     return
@@ -116,7 +152,7 @@ async function submit() {
     await store.startAttempt(selectedExam.value!)
     router.push('/exam')
   } catch (err) {
-    errors.value = { general: 'No se pudo iniciar el examen. Intenta de nuevo.' }
+    errors.value = { general: isDrive && err instanceof Error ? err.message : 'No se pudo iniciar el examen. Intenta de nuevo.' }
     console.error(err)
   } finally {
     submitting.value = false

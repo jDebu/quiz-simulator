@@ -31,6 +31,10 @@ jobs:
         run: npm run build
         env:
           GITHUB_ACTIONS: true
+          # Backend Drive/Apps Script (por defecto):
+          VITE_QUIZ_API_URL: ${{ secrets.VITE_QUIZ_API_URL }}
+          # Supabase queda apagado salvo que VITE_USE_SUPABASE=true:
+          VITE_USE_SUPABASE: ${{ vars.VITE_USE_SUPABASE }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 

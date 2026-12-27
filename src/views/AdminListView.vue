@@ -2,7 +2,9 @@
   <header class="app-header">
     <b>Simulador CAS · Administración</b>
     <div style="display:flex;gap:10px;align-items:center">
-      <span class="mu">Rol: admin</span>
+      <button v-if="isDrive" class="btn sec sm" @click="$router.push('/admin/results')">Resultados</button>
+      <button v-if="isDrive && store.canEdit" class="btn sec sm" @click="$router.push('/admin/users')">Usuarios</button>
+      <span class="mu">{{ store.session ? (store.session.role === 'admin' ? 'Rol: admin' : 'Rol: operador') : 'Rol: admin' }}</span>
       <button class="btn sec sm" @click="doLogout">Cerrar sesión</button>
     </div>
   </header>
@@ -13,7 +15,13 @@
         <h1 style="font-size:21px">Quizzes</h1>
         <p class="mu">Cada examen sortea N preguntas del banco del quiz.</p>
       </div>
-      <button class="btn" @click="$router.push('/admin/quiz/new')">+ Nuevo quiz</button>
+      <div v-if="store.canEdit" class="acts">
+        <label class="btn sec" style="cursor:pointer">
+          ↑ Importar quiz (JSON)
+          <input type="file" accept=".json,application/json" style="display:none" @change="importJson" />
+        </label>
+        <button class="btn" @click="$router.push('/admin/quiz/new')">+ Nuevo quiz</button>
+      </div>
     </div>
 
     <div class="card">
@@ -58,11 +66,15 @@
               </td>
               <td>
                 <div class="acts">
-                  <button class="btn sec sm" @click="$router.push('/admin/quiz/' + q.id)">Editar</button>
-                  <button class="btn sec sm" @click="togglePub(q.id)">
-                    {{ q.published ? 'Despublicar' : 'Publicar' }}
+                  <button class="btn sec sm" @click="$router.push('/admin/quiz/' + q.id)">
+                    {{ store.canEdit ? 'Editar' : 'Ver' }}
                   </button>
-                  <button class="btn dg sm" @click="confirmDelete(q.id, q.title)">Eliminar</button>
+                  <template v-if="store.canEdit">
+                    <button class="btn sec sm" @click="togglePub(q.id)">
+                      {{ q.published ? 'Despublicar' : 'Publicar' }}
+                    </button>
+                    <button class="btn dg sm" @click="confirmDelete(q.id, q.title)">Eliminar</button>
+                  </template>
                 </div>
               </td>
             </tr>
@@ -93,10 +105,12 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAppStore } from '../store'
+import { useAppStore, BACKEND } from '../store'
+import type { Quiz } from '../store'
 
 const store = useAppStore()
 const router = useRouter()
+const isDrive = BACKEND === 'drive'
 
 const search = ref('')
 const statusFilter = ref('all')
@@ -127,6 +141,51 @@ async function doDelete() {
   await store.removeQuiz(deleteTarget.value.id)
   deleteTarget.value = null
   showToast('Quiz eliminado')
+}
+
+/** Valida la forma mínima de un quiz exportado (seed JSON). */
+function validateQuizJson(raw: unknown): Quiz {
+  const q = raw as Quiz
+  if (!q || typeof q !== 'object') throw new Error('El archivo no es un objeto JSON')
+  if (!q.title || typeof q.title !== 'string') throw new Error('Falta el título del quiz')
+  if (!Array.isArray(q.questions)) throw new Error('Falta el arreglo "questions"')
+  for (const [i, x] of q.questions.entries()) {
+    if (!x?.prompt) throw new Error(`Pregunta ${i + 1}: enunciado vacío`)
+    if (!Array.isArray(x?.options) || x.options.length < 2) throw new Error(`Pregunta ${i + 1}: mínimo 2 opciones`)
+    if (x.options.filter((o) => o?.isCorrect).length !== 1) throw new Error(`Pregunta ${i + 1}: debe tener exactamente 1 opción correcta`)
+  }
+  return {
+    id: typeof q.id === 'string' && q.id ? q.id : crypto.randomUUID(),
+    title: q.title,
+    entity: q.entity ?? '',
+    timeLimitMinutes: q.timeLimitMinutes ?? 15,
+    questionsPerExam: q.questionsPerExam ?? 10,
+    pointsPerQuestion: q.pointsPerQuestion ?? 1,
+    passingScore: q.passingScore ?? 1,
+    published: false,
+    questions: q.questions.map((x) => ({
+      id: x.id ?? crypto.randomUUID(),
+      prompt: x.prompt,
+      explanation: x.explanation ?? '',
+      isPinned: !!x.isPinned,
+      fixedPosition: x.fixedPosition ?? null,
+      options: x.options.map((o) => ({ id: o.id ?? crypto.randomUUID(), label: String(o.label), isCorrect: !!o.isCorrect })),
+    })),
+  }
+}
+
+async function importJson(ev: Event) {
+  const file = (ev.target as HTMLInputElement).files?.[0]
+  ;(ev.target as HTMLInputElement).value = ''
+  if (!file) return
+  try {
+    const q = validateQuizJson(JSON.parse(await file.text()))
+    const id = await store.importQuiz(q)
+    showToast(`Quiz "${q.title}" importado (${q.questions.length} preguntas)`)
+    router.push('/admin/quiz/' + id)
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : 'JSON inválido')
+  }
 }
 
 async function doLogout() {

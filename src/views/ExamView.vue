@@ -1,11 +1,20 @@
 <template>
   <header class="app-header">
     <b>Simulador CAS</b>
-    <span>{{ store.currentUser }}</span>
+    <span>
+      {{ store.currentUser }}
+      <template v-if="attempt?.code">
+        · Código <b>{{ attempt.code }}</b>
+        <button class="btn sec sm" style="margin-left:6px" @click="copyLink">{{ copied ? '¡Copiado!' : 'Copiar enlace' }}</button>
+      </template>
+    </span>
   </header>
 
   <div class="main" v-if="attempt">
     <!-- 3-minute warning banner (non-blocking, above question/sidebar columns) -->
+    <div v-if="submitError" class="time-warning">
+      <span>⚠️ {{ submitError }}</span>
+    </div>
     <div v-if="showWarning" class="time-warning">
       <span>⚠️ ¡Quedan 3 minutos! Responde las preguntas restantes antes de que se acabe el tiempo.</span>
       <button @click="showWarning = false" aria-label="Cerrar aviso">✕</button>
@@ -133,6 +142,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '../store'
 import type { AttemptResult } from '../store'
+import { BACKEND } from '../store'
 
 const store = useAppStore()
 const router = useRouter()
@@ -146,6 +156,16 @@ const showWarning = ref(false)
 const warned = ref(false)
 const result = ref<AttemptResult | null>(null)
 const closeCountdown = ref(60)
+const submitError = ref('')
+const copied = ref(false)
+let retryTimer: ReturnType<typeof setTimeout> | null = null
+
+async function copyLink() {
+  const url = `${location.origin}${location.pathname}#/e/${store.attempt?.code ?? ''}`
+  try { await navigator.clipboard.writeText(url) } catch { window.prompt('Copia tu enlace:', url) }
+  copied.value = true
+  setTimeout(() => { copied.value = false }, 2000)
+}
 
 const answeredCount = computed(() =>
   questions.value.filter(q => (attempt.value?.answers[q.id] ?? null) !== null).length
@@ -175,8 +195,15 @@ async function submit(reason: 'manual' | 'time_expired') {
   if (examTimer) { clearInterval(examTimer); examTimer = null }
   try {
     result.value = await store.submitAttempt(reason)
+    submitError.value = ''
   } catch (err) {
     console.error('Error al enviar examen:', err)
+    if (BACKEND === 'drive') {
+      // No se inventa un resultado: las respuestas ya están guardadas y se reintenta el envío
+      submitError.value = 'No se pudo enviar tu examen (revisa tu internet). Reintentando… No cierres esta página.'
+      retryTimer = setTimeout(() => { void submit(reason) }, 5000)
+      return
+    }
     result.value = {
       score: 0, maxScore: 0, passingScore: 0, passed: false,
       correctCount: 0, incorrectCount: 0, unansweredCount: 0,
@@ -202,6 +229,11 @@ async function doLogout() {
 
 onMounted(() => {
   if (!store.attempt) { router.push('/'); return }
+  if (store.attempt.result) { // examen retomado que ya estaba entregado
+    result.value = store.attempt.result
+    startCloseTimer()
+    return
+  }
   remaining.value = Math.max(0, Math.floor((store.attempt.expiresAt - Date.now()) / 1000))
 
   examTimer = setInterval(() => {
@@ -221,6 +253,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  if (retryTimer) clearTimeout(retryTimer)
   if (examTimer) clearInterval(examTimer)
   if (closeTimer) clearInterval(closeTimer)
 })

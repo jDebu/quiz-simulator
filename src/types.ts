@@ -23,6 +23,9 @@ export interface Quiz {
   passingScore: number
   published: boolean
   questions: Question[]
+  /** Solo backend Drive: control de concurrencia al guardar */
+  version?: number
+  updatedAt?: string
 }
 
 export interface AttemptResult {
@@ -39,6 +42,9 @@ export interface AttemptResult {
 
 export interface Attempt {
   id?: string
+  /** Código único del examen (backend Drive): sirve para retomarlo desde un enlace */
+  code?: string
+  candidateName?: string
   quizId: string
   quiz: Quiz
   questions: Question[]

@@ -1,12 +1,47 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { SEED_QUIZZES } from './data'
 import { supabase, SUPABASE_ENABLED } from './lib/supabase'
+import {
+  API_ENABLED, getToken, setToken,
+  apiAdminListQuizzes, apiDeleteQuiz, apiGetExam, apiListQuizzes, apiLogin, apiLogout, apiMe,
+  apiSaveProgress, apiSaveQuiz, apiSetPublished, apiStartExam, apiSubmitExam,
+  type ExamPayload, type SessionUser,
+} from './lib/api'
 export type { Option, Question, Quiz, AttemptResult, Attempt } from './types'
 import type { Option, Question, Quiz, AttemptResult, Attempt } from './types'
 
 export function newId(): string {
   return crypto.randomUUID()
+}
+
+/** Orden de prioridad: Supabase (solo si se activa explícitamente) > Drive (Apps Script) > localStorage. */
+export const DRIVE = !SUPABASE_ENABLED && API_ENABLED
+export const BACKEND: 'supabase' | 'drive' | 'local' = SUPABASE_ENABLED ? 'supabase' : DRIVE ? 'drive' : 'local'
+
+function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e)
+}
+
+/** Convierte la respuesta del servidor (sin clave de respuestas) en un intento del store. */
+function attemptFromPayload(p: ExamPayload): Attempt {
+  const quiz: Quiz = { ...p.quiz, entity: '', published: true, questions: [] }
+  if (p.submitted) {
+    return { code: p.code, candidateName: p.name, quizId: quiz.id, quiz, questions: [], answers: {}, startedAt: 0, expiresAt: 0, result: p.result }
+  }
+  // Se usa la diferencia con la hora del servidor: el reloj del navegador puede estar desfasado
+  const now = Date.now()
+  const skew = now - (p.serverNow ?? now)
+  const questions: Question[] = (p.questions ?? []).map(q => ({
+    id: q.id, prompt: q.prompt, explanation: '', isPinned: false, fixedPosition: null,
+    options: q.options.map(o => ({ id: o.id, label: o.label, isCorrect: false })),
+  }))
+  return {
+    code: p.code, candidateName: p.name, quizId: quiz.id, quiz, questions,
+    answers: Object.fromEntries(questions.map(q => [q.id, p.answers?.[q.id] ?? null])),
+    startedAt: (p.startedAt ?? now) + skew,
+    expiresAt: (p.expiresAt ?? now) + skew,
+  }
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -93,8 +128,16 @@ export const useAppStore = defineStore('app', () => {
   const attempt     = ref<Attempt | null>(null)
   const loading     = ref(false)
   const dbError     = ref<string | null>(null)
+  /** Solo backend Drive: usuario de la sesión (admin u operador) */
+  const session     = ref<SessionUser | null>(null)
+  /** Los operadores solo consultan: en Drive solo el rol admin puede modificar. */
+  const canEdit     = computed(() => !DRIVE || session.value?.role === 'admin')
 
   async function reloadQuizzes() {
+    if (DRIVE) {
+      quizzes.value = isAdmin.value ? await apiAdminListQuizzes() : await apiListQuizzes()
+      return
+    }
     const { data, error } = await supabase.from('quizzes').select(`
       id, title, entity, time_limit_minutes, questions_per_exam,
       points_per_question, passing_score, published,
@@ -109,6 +152,25 @@ export const useAppStore = defineStore('app', () => {
 
   // Called once in main.ts
   async function init() {
+    if (DRIVE) {
+      loading.value = true
+      dbError.value = null
+      try {
+        if (getToken()) {
+          try {
+            session.value = await apiMe()
+            currentUser.value = session.value.name || session.value.username
+            isAdmin.value = true
+          } catch { setToken('') } // sesión vencida
+        }
+        await reloadQuizzes()
+      } catch (e) {
+        dbError.value = errMsg(e)
+      } finally {
+        loading.value = false
+      }
+      return
+    }
     if (SUPABASE_ENABLED) {
       loading.value = true
       dbError.value = null
@@ -141,6 +203,18 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function adminLogin(emailOrUser: string, password: string): Promise<string | null> {
+    if (DRIVE) {
+      try {
+        const u = await apiLogin(emailOrUser, password)
+        session.value = u
+        currentUser.value = u.name || u.username
+        isAdmin.value = true
+        try { await reloadQuizzes() } catch { /* se reintenta al abrir la lista */ }
+        return null
+      } catch (e) {
+        return errMsg(e)
+      }
+    }
     if (!SUPABASE_ENABLED) {
       if (emailOrUser.toLowerCase() !== 'admin') return 'Tu cuenta no tiene rol de administrador.'
       login(emailOrUser, true)
@@ -162,9 +236,13 @@ export const useAppStore = defineStore('app', () => {
 
   async function logout() {
     if (SUPABASE_ENABLED) await supabase.auth.signOut().catch(() => null)
+    if (DRIVE && session.value) await apiLogout()
+    if (DRIVE && attempt.value?.code) clearSavedAttempt()
+    session.value = null
     currentUser.value = null
     isAdmin.value = false
     attempt.value = null
+    if (DRIVE) apiListQuizzes().then(l => { quizzes.value = l }).catch(() => null) // vuelve a la vista pública
   }
 
   function publishedQuizzes() {
@@ -172,8 +250,40 @@ export const useAppStore = defineStore('app', () => {
   }
 
   // ── Exam attempt ────────────────────────────────────────
+  const SAVED_KEY = 'qs_attempt_code'
+  const clearSavedAttempt = () => { try { localStorage.removeItem(SAVED_KEY) } catch { /* sin storage */ } }
+  let progressTimer: ReturnType<typeof setTimeout> | null = null
+
+  /** Guarda en el servidor lo respondido hasta ahora (con pausa, para no saturar el script). */
+  function scheduleProgress() {
+    if (progressTimer) clearTimeout(progressTimer)
+    progressTimer = setTimeout(() => { void flushProgress() }, 3000)
+  }
+  async function flushProgress() {
+    if (progressTimer) { clearTimeout(progressTimer); progressTimer = null }
+    const a = attempt.value
+    if (!DRIVE || !a?.code || a.result) return
+    try { await apiSaveProgress(a.code, a.answers) } catch { /* se reintenta con la próxima respuesta o al entregar */ }
+  }
+
+  /** Retoma un examen desde su código o enlace (backend Drive). */
+  async function resumeAttempt(code: string) {
+    const p = await apiGetExam(code.trim().toUpperCase())
+    currentUser.value = p.name
+    attempt.value = attemptFromPayload(p)
+    try { localStorage.setItem(SAVED_KEY, p.code) } catch { /* sin storage */ }
+  }
+  const savedAttemptCode = () => { try { return localStorage.getItem(SAVED_KEY) ?? '' } catch { return '' } }
+
   async function startAttempt(quiz: Quiz) {
     const now = Date.now()
+
+    if (DRIVE) {
+      const p = await apiStartExam(quiz.id, currentUser.value ?? '')
+      attempt.value = attemptFromPayload(p)
+      try { localStorage.setItem(SAVED_KEY, p.code) } catch { /* sin storage */ }
+      return
+    }
 
     if (SUPABASE_ENABLED) {
       // Fetch via RPC so is_correct is NEVER sent to the browser
@@ -220,6 +330,7 @@ export const useAppStore = defineStore('app', () => {
   function setAnswer(questionId: string, optionId: string) {
     if (!attempt.value) return
     attempt.value.answers[questionId] = optionId
+    if (DRIVE) scheduleProgress()
     if (SUPABASE_ENABLED && attempt.value.id) {
       supabase.from('answers').upsert({
         attempt_id: attempt.value.id,
@@ -231,6 +342,24 @@ export const useAppStore = defineStore('app', () => {
 
   async function submitAttempt(reason: 'manual' | 'time_expired'): Promise<AttemptResult> {
     const a = attempt.value!
+
+    if (DRIVE && a.code) {
+      if (a.result) return a.result
+      if (progressTimer) { clearTimeout(progressTimer); progressTimer = null }
+      let last: unknown
+      for (let i = 0; i < 3; i++) { // la red móvil falla: se reintenta antes de rendirse
+        try {
+          const result = await apiSubmitExam(a.code, a.answers, reason)
+          a.result = result
+          clearSavedAttempt()
+          return result
+        } catch (e) {
+          last = e
+          await new Promise(r => setTimeout(r, 1500 * (i + 1)))
+        }
+      }
+      throw new Error(errMsg(last))
+    }
 
     if (SUPABASE_ENABLED && a.id) {
       const { data, error } = await supabase.rpc('submit_attempt', {
@@ -277,7 +406,25 @@ export const useAppStore = defineStore('app', () => {
     return null
   }
 
+  /** Drive: guarda el quiz completo (un solo archivo JSON) y deja en el store la versión que devolvió el servidor. */
+  async function driveSave(q: Quiz): Promise<Quiz> {
+    const saved = await apiSaveQuiz(q)
+    const i = quizzes.value.findIndex(x => x.id === saved.id)
+    if (i >= 0) quizzes.value[i] = saved; else quizzes.value.push(saved)
+    return saved
+  }
+  const cloneQuiz = (id: string): Quiz => {
+    const q = quizzes.value.find(x => x.id === id)
+    if (!q) throw new Error('Quiz no encontrado')
+    return JSON.parse(JSON.stringify(q)) as Quiz
+  }
+
   async function upsertQuiz(data: Omit<Quiz, 'questions' | 'published' | 'id'> & { id?: string; published?: boolean }): Promise<string> {
+    if (DRIVE) {
+      const cur = data.id ? quizzes.value.find(q => q.id === data.id) : undefined
+      const base: Quiz = cur ? JSON.parse(JSON.stringify(cur)) : { id: newId(), questions: [], published: false } as unknown as Quiz
+      return (await driveSave({ ...base, ...data, id: base.id, published: data.published ?? base.published })).id
+    }
     if (SUPABASE_ENABLED) {
       const row = {
         title: data.title, entity: data.entity,
@@ -314,6 +461,11 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function removeQuiz(id: string) {
+    if (DRIVE) {
+      await apiDeleteQuiz(id)
+      quizzes.value = quizzes.value.filter(q => q.id !== id)
+      return
+    }
     if (SUPABASE_ENABLED) {
       const { error } = await supabase.from('quizzes').delete().eq('id', id)
       if (error) throw new Error(error.message)
@@ -330,6 +482,14 @@ export const useAppStore = defineStore('app', () => {
       if (err) return err
     }
     const next = !quiz.published
+    if (DRIVE) {
+      try {
+        const saved = await apiSetPublished(id, next)
+        const i = quizzes.value.findIndex(q => q.id === id)
+        if (i >= 0) quizzes.value[i] = saved
+        return null
+      } catch (e) { return errMsg(e) }
+    }
     if (SUPABASE_ENABLED) {
       const { error } = await supabase.from('quizzes').update({ published: next }).eq('id', id)
       if (error) return error.message
@@ -339,7 +499,40 @@ export const useAppStore = defineStore('app', () => {
     return null
   }
 
+  /** Carga masiva: en Drive es UNA sola llamada, sin importar cuántas preguntas sean. */
+  async function addQuestions(quizId: string, list: Omit<Question, 'id'>[]): Promise<number> {
+    if (DRIVE) {
+      const quiz = cloneQuiz(quizId)
+      for (const q of list) quiz.questions.push({ ...q, id: newId(), options: q.options.map(o => ({ ...o, id: newId() })) })
+      await driveSave(quiz)
+      return list.length
+    }
+    for (const q of list) await addQuestion(quizId, q)
+    return list.length
+  }
+
+  /** Importa un quiz completo desde JSON (por ejemplo el seed convertido). Reemplaza si el id ya existe. */
+  async function importQuiz(q: Quiz): Promise<string> {
+    if (DRIVE) {
+      const cur = quizzes.value.find(x => x.id === q.id)
+      return (await driveSave({ ...q, published: false, version: cur?.version })).id
+    }
+    if (SUPABASE_ENABLED) throw new Error('Importar JSON no está disponible con Supabase')
+    const copy: Quiz = { ...JSON.parse(JSON.stringify(q)), published: false }
+    const i = quizzes.value.findIndex(x => x.id === copy.id)
+    if (i >= 0) quizzes.value[i] = copy; else quizzes.value.push(copy)
+    localPersist(quizzes.value)
+    return copy.id
+  }
+
   async function addQuestion(quizId: string, q: Omit<Question, 'id'>): Promise<Question> {
+    if (DRIVE) {
+      const quiz = cloneQuiz(quizId)
+      const question: Question = { ...q, id: newId(), options: q.options.map(o => ({ ...o, id: newId() })) }
+      quiz.questions.push(question)
+      await driveSave(quiz)
+      return question
+    }
     if (SUPABASE_ENABLED) {
       const { data: qRow, error } = await supabase.from('questions').insert({
         quiz_id: quizId, prompt: q.prompt, explanation: q.explanation,
@@ -365,6 +558,13 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function updateQuestion(quizId: string, questionId: string, data: Partial<Omit<Question, 'id'>>) {
+    if (DRIVE) {
+      const quiz = cloneQuiz(quizId)
+      const idx = quiz.questions.findIndex(q => q.id === questionId)
+      if (idx >= 0) quiz.questions[idx] = { ...quiz.questions[idx], ...data }
+      await driveSave(quiz)
+      return
+    }
     if (SUPABASE_ENABLED) {
       const { error } = await supabase.from('questions').update({
         prompt: data.prompt, explanation: data.explanation,
@@ -387,6 +587,13 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function removeQuestion(quizId: string, questionId: string) {
+    if (DRIVE) {
+      const quiz = cloneQuiz(quizId)
+      quiz.questions = quiz.questions.filter(q => q.id !== questionId)
+      if (quiz.published && quiz.questions.length < quiz.questionsPerExam) quiz.published = false
+      await driveSave(quiz)
+      return
+    }
     if (SUPABASE_ENABLED) {
       const { error } = await supabase.from('questions').delete().eq('id', questionId)
       if (error) throw new Error(error.message)
@@ -400,10 +607,10 @@ export const useAppStore = defineStore('app', () => {
   }
 
   return {
-    quizzes, currentUser, isAdmin, attempt, loading, dbError,
+    quizzes, currentUser, isAdmin, attempt, loading, dbError, session, canEdit,
     init, login, adminLogin, logout, reloadQuizzes, publishedQuizzes,
-    startAttempt, setAnswer, submitAttempt,
+    startAttempt, setAnswer, submitAttempt, resumeAttempt, savedAttemptCode, flushProgress,
     upsertQuiz, removeQuiz, canPublish, togglePublish,
-    addQuestion, updateQuestion, removeQuestion,
+    addQuestion, addQuestions, importQuiz, updateQuestion, removeQuestion,
   }
 })

@@ -1,0 +1,241 @@
+/**
+ * Prueba de quiz-db.gs en Node, con Drive/Hojas/Caché simulados en memoria.
+ *   node apps-script/test-quiz-db.js
+ */
+const fs = require('fs')
+const path = require('path')
+const assert = require('assert')
+const crypto = require('crypto')
+
+/* ── Simulación mínima de los servicios de Apps Script ── */
+let seq = 0
+const files = new Map() // id -> file
+const folders = new Map() // id -> folder
+
+function mkFolder(name) {
+  const f = { id: 'fo' + ++seq, name, folders: [], files: [] }
+  f.getId = () => f.id
+  f.getUrl = () => 'https://drive/' + f.id
+  f.getFoldersByName = n => iter(f.folders.filter(x => x.name === n))
+  f.createFolder = n => { const c = mkFolder(n); f.folders.push(c); return c }
+  f.getFilesByName = n => iter(f.files.filter(x => x.name === n && !x.trashed))
+  f.createFile = (n, content) => { const x = mkFile(n, content); f.files.push(x); return x }
+  folders.set(f.id, f)
+  return f
+}
+function mkFile(name, content) {
+  const x = { id: 'fi' + ++seq, name, content: String(content), trashed: false }
+  x.getBlob = () => ({ getDataAsString: () => x.content })
+  x.setContent = c => { x.content = String(c); return x }
+  x.setTrashed = t => { x.trashed = t }
+  x.getId = () => x.id
+  x.moveTo = () => x
+  files.set(x.id, x)
+  return x
+}
+function iter(arr) { let i = 0; return { hasNext: () => i < arr.length, next: () => arr[i++] } }
+
+const rootFolder = mkFolder('root')
+const sheets = new Map() // ssId -> { name -> rows[][] }
+const propsStore = {}
+const cacheStore = {}
+
+const DriveApp = {
+  getRootFolder: () => rootFolder,
+  getFolderById: id => folders.get(id),
+  getFileById: id => files.get(id) || mkFile('ss', ''),
+}
+function mkSheetApi(rows) {
+  const api = {
+    getLastRow: () => rows.length,
+    appendRow: r => { rows.push([...r]); return api },
+    getRange: (r, c, nr = 1, nc = 1) => ({
+      getValues: () => rows.slice(r - 1, r - 1 + nr).map(x => x.slice(c - 1, c - 1 + nc)),
+      setValues: v => { v.forEach((row, i) => { rows[r - 1 + i] = [...row] }); return { setFontWeight: () => {} } },
+      setFontWeight: () => {},
+    }),
+    setFrozenRows: () => {},
+  }
+  return api
+}
+const SpreadsheetApp = {
+  create: () => { const id = 'ss' + ++seq; sheets.set(id, {}); return { getId: () => id, getUrl: () => 'https://sheet/' + id } },
+  openById: id => {
+    const tabs = sheets.get(id)
+    return {
+      getUrl: () => 'https://sheet/' + id,
+      getSheetByName: n => (tabs[n] ? mkSheetApi(tabs[n]) : null),
+      insertSheet: n => { tabs[n] = []; return mkSheetApi(tabs[n]) },
+    }
+  },
+}
+// getRange(1,1,1,n).setValues(headers) devuelve un objeto con setFontWeight: se cubre arriba
+const PropertiesService = { getScriptProperties: () => ({ getProperty: k => propsStore[k] ?? null, setProperty: (k, v) => { propsStore[k] = String(v) } }) }
+const CacheService = { getScriptCache: () => ({ get: k => cacheStore[k] ?? null, put: (k, v) => { cacheStore[k] = String(v) }, remove: k => { delete cacheStore[k] } }) }
+const LockService = { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) }
+const Utilities = {
+  getUuid: () => crypto.randomUUID(),
+  DigestAlgorithm: { SHA_256: 'sha256' },
+  computeDigest: (alg, s) => Array.from(new Int8Array(crypto.createHash(alg).update(String(s)).digest())),
+}
+const ContentService = { createTextOutput: t => ({ text: t, setMimeType() { return this } }), MimeType: { JSON: 'json' } }
+const Logger = { log: () => {} }
+
+const code = fs.readFileSync(path.join(__dirname, 'quiz-db.gs'), 'utf8')
+const names = ['DriveApp', 'SpreadsheetApp', 'PropertiesService', 'CacheService', 'LockService', 'Utilities', 'ContentService', 'Logger']
+const api = new Function(...names, code + '\nreturn { doPost, doGet, setup, CFG }')(
+  DriveApp, SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ContentService, Logger,
+)
+
+const call = (action, body = {}, token) => JSON.parse(api.doPost({ postData: { contents: JSON.stringify({ action, token, ...body }) } }).text)
+const ok = (r, label) => { assert.strictEqual(r.ok, true, label + ' → ' + r.error); return r }
+const fail = (r, re, label) => { assert.strictEqual(r.ok, false, label + ' debía fallar'); assert.match(r.error, re, label) }
+
+let passed = 0
+const t = (name, fn) => { fn(); passed++; console.log('  ✓', name) }
+
+/* ── Pruebas ── */
+propsStore.ADMIN_PASSWORD = 'clave-segura-1'
+api.setup()
+api.setup() // idempotente
+
+const seed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'seeds', 'conductor_036_2026.json'), 'utf8'))
+let adminTok, quiz
+
+t('login: credenciales incorrectas fallan, correctas devuelven token', () => {
+  fail(call('login', { username: 'admin', password: 'nope' }), /incorrectos/, 'login mal')
+  const r = ok(call('login', { username: 'admin', password: 'clave-segura-1' }), 'login')
+  adminTok = r.token
+  assert.strictEqual(r.user.role, 'admin')
+  assert.ok(!('hash' in r.user) && !('salt' in r.user))
+})
+
+t('rutas de admin exigen sesión', () => {
+  fail(call('saveQuiz', { quiz: seed }), /Sesión/, 'sin token')
+  fail(call('listUsers'), /Sesión/, 'sin token')
+})
+
+t('saveQuiz: guarda el seed (100 preguntas) y versiona', () => {
+  seed.published = true
+  quiz = ok(call('saveQuiz', { quiz: seed }, adminTok), 'saveQuiz').quiz
+  assert.strictEqual(quiz.questions.length, 100)
+  assert.strictEqual(quiz.version, 1)
+  const v2 = ok(call('saveQuiz', { quiz, baseVersion: 1 }, adminTok), 'v2').quiz
+  assert.strictEqual(v2.version, 2)
+  fail(call('saveQuiz', { quiz, baseVersion: 1 }, adminTok), /CONFLICT/, 'versión vieja')
+  quiz = v2
+})
+
+t('saveQuiz: valida (1 sola correcta, no publicar con banco chico)', () => {
+  const bad = JSON.parse(JSON.stringify(quiz)); bad.id = 'otro'; bad.questions[0].options.forEach(o => { o.isCorrect = true })
+  fail(call('saveQuiz', { quiz: bad }, adminTok), /exactamente 1/, 'varias correctas')
+  const small = JSON.parse(JSON.stringify(quiz)); small.id = 'chico'; small.questions = small.questions.slice(0, 3)
+  fail(call('saveQuiz', { quiz: small }, adminTok), /banco tiene 3/, 'banco chico publicado')
+})
+
+t('listQuizzes (público): sin preguntas ni clave', () => {
+  const r = ok(call('listQuizzes'), 'list')
+  assert.strictEqual(r.quizzes.length, 1)
+  assert.ok(!JSON.stringify(r).includes('isCorrect'))
+  assert.ok(!('questions' in r.quizzes[0]))
+})
+
+let ex
+t('startExam: código único, 20 preguntas y NUNCA envía isCorrect', () => {
+  fail(call('startExam', { quizId: quiz.id, name: ' ' }), /nombre/, 'nombre vacío')
+  ex = ok(call('startExam', { quizId: quiz.id, name: 'María Pérez' }), 'start')
+  assert.match(ex.code, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+  assert.strictEqual(ex.questions.length, quiz.questionsPerExam)
+  assert.ok(!JSON.stringify(ex).includes('isCorrect'), 'filtró isCorrect')
+  assert.ok(!JSON.stringify(ex).includes('explanation'), 'filtró explicación')
+})
+
+t('saveProgress + getExam: se puede retomar con el código', () => {
+  const q0 = ex.questions[0]
+  ok(call('saveProgress', { code: ex.code, answers: { [q0.id]: q0.options[0].id, fantasma: 'x' } }), 'progress')
+  const r = ok(call('getExam', { code: ex.code.toLowerCase() }), 'getExam')
+  assert.strictEqual(r.submitted, false)
+  assert.deepStrictEqual(Object.keys(r.answers), [q0.id])
+  fail(call('getExam', { code: 'ZZZZ-ZZZZ' }), /No existe/, 'código inexistente')
+})
+
+t('submitExam: califica en servidor, guarda en hoja y bloquea reenvío', () => {
+  const key = {}
+  const doc = JSON.parse([...files.values()].find(f => f.name === ex.code + '.json').content)
+  doc.snapshot.forEach(q => { key[q.id] = q.options.find(o => o.isCorrect).id })
+  const answers = {}
+  ex.questions.forEach((q, i) => { if (i < 15) answers[q.id] = key[q.id] }) // 15 correctas
+  ex.questions.slice(15, 18).forEach(q => { answers[q.id] = q.options.find(o => o.id !== key[q.id]).id }) // 3 incorrectas
+  const r = ok(call('submitExam', { code: ex.code, answers, reason: 'manual' }), 'submit').result
+  assert.strictEqual(r.correctCount, 15)
+  assert.strictEqual(r.incorrectCount, 3)
+  assert.strictEqual(r.unansweredCount, 2)
+  assert.strictEqual(r.score, 15 * quiz.pointsPerQuestion)
+  assert.strictEqual(r.passed, r.score >= quiz.passingScore)
+  const again = ok(call('submitExam', { code: ex.code, answers: {}, reason: 'manual' }), 'reenvío').result
+  assert.strictEqual(again.score, r.score, 'el reenvío no debe cambiar el resultado')
+  const again2 = ok(call('getExam', { code: ex.code }), 'getExam final')
+  assert.strictEqual(again2.submitted, true)
+  const ss = [...sheets.values()][0]
+  assert.strictEqual(ss.Intentos.length, 2) // cabecera + 1
+  assert.strictEqual(ss.Detalle.length, 1 + quiz.questionsPerExam)
+})
+
+t('entrega tardía: se ignoran las respuestas nuevas y se usa lo guardado a tiempo', () => {
+  const e2 = ok(call('startExam', { quizId: quiz.id, name: '=HYPERLINK("x")' }), 'start2')
+  const q0 = e2.questions[0]
+  ok(call('saveProgress', { code: e2.code, answers: { [q0.id]: q0.options[0].id } }), 'progress2')
+  const f = [...files.values()].find(x => x.name === e2.code + '.json')
+  const d = JSON.parse(f.content); d.expiresAt = new Date(Date.now() - 120000).toISOString(); f.content = JSON.stringify(d)
+  const answers = {}; e2.questions.forEach(q => { answers[q.id] = q.options[0].id })
+  const r = ok(call('submitExam', { code: e2.code, answers, reason: 'manual' }), 'late').result
+  assert.strictEqual(r.reason, 'time_expired')
+  assert.strictEqual(r.correctCount + r.incorrectCount, 1, 'solo cuenta la respuesta guardada a tiempo')
+  const row = [...sheets.values()][0].Intentos.at(-1)
+  assert.ok(String(row[3]).startsWith("'="), 'la fórmula debe quedar como texto')
+})
+
+let opTok
+t('roles: operador solo ve los quizzes asignados y no puede editar', () => {
+  fail(call('saveUser', { user: { username: 'op1', role: 'operator', quizIds: [] } }, adminTok), /necesita contraseña/, 'sin clave')
+  ok(call('saveUser', { user: { username: 'op1', name: 'Operador 1', role: 'operator', quizIds: [], password: 'operador-123' } }, adminTok), 'crear op')
+  opTok = ok(call('login', { username: 'op1', password: 'operador-123' }), 'login op').token
+  assert.strictEqual(ok(call('adminListQuizzes', {}, opTok), 'list op').quizzes.length, 0)
+  assert.strictEqual(ok(call('listAttempts', {}, opTok), 'attempts op').attempts.length, 0)
+  fail(call('exportAttempts', { quizId: quiz.id }, opTok), /Sin acceso/, 'export sin acceso')
+  fail(call('saveQuiz', { quiz }, opTok), /administrador/, 'op guarda')
+  fail(call('listUsers', {}, opTok), /administrador/, 'op lista usuarios')
+  ok(call('saveUser', { user: { username: 'op1', name: 'Operador 1', role: 'operator', quizIds: [quiz.id] } }, adminTok), 'asignar quiz')
+  assert.strictEqual(ok(call('adminListQuizzes', {}, opTok), 'list op 2').quizzes.length, 1)
+  assert.strictEqual(ok(call('listAttempts', {}, opTok), 'attempts op 2').attempts.length, 2)
+  const exp = ok(call('exportAttempts', { quizId: quiz.id }, opTok), 'export')
+  assert.strictEqual(exp.attempts.length, 2)
+  assert.strictEqual(exp.details.length, 2 * quiz.questionsPerExam)
+})
+
+t('usuarios: no se puede dejar el sistema sin admin ni auto-degradarse', () => {
+  fail(call('saveUser', { user: { username: 'admin', role: 'operator', quizIds: [] } }, adminTok), /al menos un administrador|propio acceso/, 'degradar')
+  fail(call('deleteUser', { username: 'admin' }, adminTok), /a ti mismo/, 'borrarse')
+  ok(call('saveUser', { user: { username: 'op1', role: 'operator', quizIds: [], active: false } }, adminTok), 'desactivar')
+  fail(call('adminListQuizzes', {}, opTok), /desactivado/, 'sesión de usuario desactivado')
+  fail(call('login', { username: 'op1', password: 'operador-123' }), /incorrectos/, 'login desactivado')
+})
+
+t('changePassword y logout', () => {
+  fail(call('changePassword', { oldPassword: 'x', newPassword: 'nueva-clave-9' }, adminTok), /no coincide/, 'clave actual mala')
+  ok(call('changePassword', { oldPassword: 'clave-segura-1', newPassword: 'nueva-clave-9' }, adminTok), 'cambio')
+  ok(call('logout', {}, adminTok), 'logout')
+  fail(call('me', {}, adminTok), /Sesión/, 'token cerrado')
+  adminTok = ok(call('login', { username: 'admin', password: 'nueva-clave-9' }), 'login nuevo').token
+})
+
+t('deleteQuiz / setPublished', () => {
+  const un = ok(call('setPublished', { id: quiz.id, published: false }, adminTok), 'despublicar').quiz
+  assert.strictEqual(un.published, false)
+  assert.strictEqual(ok(call('listQuizzes'), 'list').quizzes.length, 0)
+  fail(call('startExam', { quizId: quiz.id, name: 'Ana' }), /no disponible/, 'quiz no publicado')
+  ok(call('deleteQuiz', { id: quiz.id }, adminTok), 'delete')
+  assert.strictEqual(ok(call('adminListQuizzes', {}, adminTok), 'list').quizzes.length, 0)
+})
+
+console.log(`\n${passed} pruebas OK`)
