@@ -6,6 +6,8 @@ const router = createRouter({
   routes: [
     { path: '/', component: () => import('./views/LoginView.vue') },
     { path: '/e/:code', redirect: (to) => ({ path: '/', query: { e: String(to.params.code) } }) },
+    // Enlace por perfil: /#/q/<quizId> abre el login con ese quiz ya seleccionado
+    { path: '/q/:quizId', component: () => import('./views/LoginView.vue') },
     {
       path: '/exam',
       component: () => import('./views/ExamView.vue'),

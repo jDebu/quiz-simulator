@@ -43,8 +43,8 @@ export interface ExamPayload {
   code: string
   submitted: boolean
   name: string
-  quiz: { id: string; title: string; timeLimitMinutes: number; questionsPerExam: number; pointsPerQuestion: number; passingScore: number }
-  questions?: Pick<Question, 'id' | 'prompt' | 'options'>[]
+  quiz: { id: string; title: string; mode?: 'exam' | 'interview'; timeLimitMinutes: number; timePerQuestionSeconds?: number | null; questionsPerExam: number; pointsPerQuestion: number; passingScore: number }
+  questions?: Pick<Question, 'id' | 'prompt' | 'options' | 'type' | 'concept'>[]
   answers?: Record<string, string>
   startedAt?: number
   expiresAt?: number
@@ -86,8 +86,9 @@ export const apiExportAttempts = (quizId: string) => call<{ attempts: AttemptRow
 
 export interface AttemptDoc {
   code: string; name: string; quizId: string; quizTitle: string; startedAt: string; submittedAt: string | null
+  mode?: string
   answers: Record<string, string>; result: AttemptResult | null
-  snapshot: { id: string; prompt: string; options: { id: string; label: string; isCorrect: boolean }[] }[]
+  snapshot: Question[]
 }
 export const apiAttemptDetail = (code: string) => call<{ attempt: AttemptDoc }>('getAttemptDetail', { code }, true).then(r => r.attempt)
 

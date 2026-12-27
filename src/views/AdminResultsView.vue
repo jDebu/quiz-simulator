@@ -60,9 +60,10 @@
                 <td><b style="font-family:ui-monospace,monospace">{{ a.code }}</b></td>
                 <td>{{ a.name }}</td>
                 <td style="max-width:200px">{{ a.quizTitle }}</td>
-                <td>{{ a.score }}/{{ a.maxScore }}</td>
+                <td>{{ isInterviewQuiz(a.quizId) ? '—' : `${a.score}/${a.maxScore}` }}</td>
                 <td>
-                  <span class="badge" :class="a.passed ? 'ok' : 'ko'">
+                  <span v-if="isInterviewQuiz(a.quizId)" class="badge dr">Pendiente</span>
+                  <span v-else class="badge" :class="a.passed ? 'ok' : 'ko'">
                     {{ a.passed ? 'Aprobado' : 'No aprobó' }}
                   </span>
                 </td>
@@ -93,7 +94,8 @@
           <h2 style="font-size:17px;margin:0">{{ detail.name }} · {{ detail.code }}</h2>
           <p class="mu" style="margin-top:2px">{{ detail.quizTitle }}</p>
         </div>
-        <span v-if="detail.result" class="badge" :class="detail.result.passed ? 'ok' : 'ko'">
+        <span v-if="detail.result && detail.mode === 'interview'" class="badge dr">Pendiente de evaluación</span>
+        <span v-else-if="detail.result" class="badge" :class="detail.result.passed ? 'ok' : 'ko'">
           {{ detail.result.passed ? 'Aprobado' : 'No aprobó' }} · {{ detail.result.score }}/{{ detail.result.maxScore }}
         </span>
       </div>
@@ -104,7 +106,42 @@
       <div style="margin-top:12px">
         <div v-for="(q, i) in detail.snapshot" :key="q.id" style="padding:10px 0;border-bottom:1px solid var(--bd)">
           <b style="font-size:14px">{{ i + 1 }}. {{ q.prompt }}</b>
-          <div style="margin-top:6px;display:grid;gap:4px">
+          <p v-if="q.concept" class="mu" style="font-size:12px;margin-top:2px">{{ q.concept }}</p>
+
+          <!-- Pregunta abierta: respuesta de texto del candidato -->
+          <template v-if="q.type === 'open'">
+            <div style="margin-top:6px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;white-space:pre-wrap;font-size:13px">
+              {{ typeof detail.answers[q.id] === 'string' && detail.answers[q.id] ? detail.answers[q.id] : 'Sin respuesta' }}
+            </div>
+            <details v-if="q.expectedAnswer || q.probes?.length || q.redFlags?.length || q.reference" style="margin-top:6px">
+              <summary class="mu" style="font-size:13px;cursor:pointer">Guía de evaluación</summary>
+              <div style="font-size:13px;margin-top:6px;display:grid;gap:6px">
+                <p v-if="q.expectedAnswer"><b>Esperado (senior):</b> {{ q.expectedAnswer }}</p>
+                <template v-if="q.probes?.length">
+                  <p><b>Repreguntas:</b></p>
+                  <ul style="margin:0;padding-left:18px">
+                    <li v-for="(p, j) in q.probes" :key="j">{{ p.when }} → “{{ p.question }}” <span class="mu">({{ p.expect }})</span></li>
+                  </ul>
+                </template>
+                <template v-if="q.redFlags?.length">
+                  <p><b>🚩 Red flags:</b></p>
+                  <ul style="margin:0;padding-left:18px;color:var(--ko)">
+                    <li v-for="(f, j) in q.redFlags" :key="j">{{ f }}</li>
+                  </ul>
+                </template>
+                <template v-if="q.goodSigns?.length">
+                  <p><b>✅ Buenas señales:</b></p>
+                  <ul style="margin:0;padding-left:18px;color:var(--ok)">
+                    <li v-for="(f, j) in q.goodSigns" :key="j">{{ f }}</li>
+                  </ul>
+                </template>
+                <p v-if="q.reference" class="mu"><b>Referencia:</b> {{ q.reference }}</p>
+              </div>
+            </details>
+          </template>
+
+          <!-- Opción múltiple -->
+          <div v-else style="margin-top:6px;display:grid;gap:4px">
             <div
               v-for="o in q.options" :key="o.id"
               style="font-size:13px;padding:4px 10px;border-radius:8px"
@@ -122,8 +159,9 @@
       </div>
 
       <div class="acts" style="justify-content:flex-end;margin-top:16px">
+        <button v-if="hasOpenQuestions" class="btn" @click="copyForEval">{{ copied ? '¡Copiado!' : 'Copiar para evaluar' }}</button>
         <button class="btn sec" @click="exportDetail">↓ Excel del intento</button>
-        <button class="btn" @click="detail = null">Cerrar</button>
+        <button class="btn sec" @click="detail = null">Cerrar</button>
       </div>
     </div>
   </div>
@@ -144,6 +182,11 @@ import * as XLSX from 'xlsx'
 const store = useAppStore()
 const router = useRouter()
 const isDrive = BACKEND === 'drive'
+
+/** El quiz del intento es modo entrevista (evaluación queda pendiente). */
+function isInterviewQuiz(quizId: string) {
+  return store.quizzes.find(q => q.id === quizId)?.mode === 'interview'
+}
 
 const attempts = ref<AttemptRow[]>([])
 const search = ref('')
@@ -257,6 +300,56 @@ async function exportOne(code: string) {
   } finally {
     detailLoading.value = ''
   }
+}
+
+/* ── Copiar para evaluar: markdown listo para un agente (Claude, etc.) ── */
+const hasOpenQuestions = computed(() =>
+  !!detail.value?.snapshot.some(q => q.type === 'open')
+)
+const copied = ref(false)
+
+function evalMarkdown(doc: AttemptDoc): string {
+  const lines: string[] = [
+    `# Evaluación de entrevista técnica`,
+    ``,
+    `**Candidato:** ${doc.name}`,
+    `**Quiz:** ${doc.quizTitle}`,
+    `**Fecha:** ${fmtDate(doc.submittedAt || doc.startedAt)}`,
+    `**Respondidas:** ${doc.result?.answeredCount ?? '—'} de ${doc.snapshot.length}`,
+    ``,
+    `## Instrucciones para el evaluador`,
+    ``,
+    `Evalúa cada respuesta contra la respuesta esperada y las señales. Al final da:`,
+    `1. Nivel estimado del candidato (junior / mid / semi-senior / senior) con justificación.`,
+    `2. Fortalezas y puntos débiles frente al perfil del puesto.`,
+    `3. Recomendación final y un correo breve de feedback para el reclutador.`,
+    ``,
+    `## Respuestas del candidato`,
+    ``,
+  ]
+  doc.snapshot.forEach((q, i) => {
+    if (q.type !== 'open') return
+    const ans = typeof doc.answers[q.id] === 'string' ? doc.answers[q.id].trim() : ''
+    lines.push(`### ${i + 1}. ${q.concept || q.prompt}`)
+    if (q.concept) lines.push(``, `**Pregunta:** ${q.prompt}`)
+    if (q.expectedAnswer) lines.push(``, `**Esperado (senior):** ${q.expectedAnswer}`)
+    if (q.probes?.length) {
+      lines.push(``, `**Repreguntas sugeridas:**`)
+      q.probes.forEach(p => lines.push(`- ${p.when} → “${p.question}” (${p.expect})`))
+    }
+    if (q.redFlags?.length) { lines.push(``, `**🚩 Red flags:**`); q.redFlags.forEach(f => lines.push(`- ${f}`)) }
+    if (q.goodSigns?.length) { lines.push(``, `**✅ Buenas señales:**`); q.goodSigns.forEach(f => lines.push(`- ${f}`)) }
+    lines.push(``, `**Respuesta del candidato:**`, ``, ans || '_(sin responder)_', ``, `---`, ``)
+  })
+  return lines.join('\n')
+}
+
+async function copyForEval() {
+  if (!detail.value) return
+  const md = evalMarkdown(detail.value)
+  try { await navigator.clipboard.writeText(md) } catch { window.prompt('Copia el reporte:', md.slice(0, 4000)) }
+  copied.value = true
+  setTimeout(() => { copied.value = false }, 2500)
 }
 
 async function doLogout() {

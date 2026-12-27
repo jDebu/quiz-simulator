@@ -25,7 +25,7 @@ function errMsg(e: unknown): string {
 
 /** Convierte la respuesta del servidor (sin clave de respuestas) en un intento del store. */
 function attemptFromPayload(p: ExamPayload): Attempt {
-  const quiz: Quiz = { ...p.quiz, entity: '', published: true, questions: [] }
+  const quiz: Quiz = { ...p.quiz, timePerQuestionSeconds: p.quiz.timePerQuestionSeconds ?? undefined, entity: '', published: true, questions: [] }
   if (p.submitted) {
     return { code: p.code, candidateName: p.name, quizId: quiz.id, quiz, questions: [], answers: {}, startedAt: 0, expiresAt: 0, result: p.result }
   }
@@ -34,6 +34,7 @@ function attemptFromPayload(p: ExamPayload): Attempt {
   const skew = now - (p.serverNow ?? now)
   const questions: Question[] = (p.questions ?? []).map(q => ({
     id: q.id, prompt: q.prompt, explanation: '', isPinned: false, fixedPosition: null,
+    type: q.type === 'open' ? 'open' : 'mcq', concept: q.concept,
     options: q.options.map(o => ({ id: o.id, label: o.label, isCorrect: false })),
   }))
   return {

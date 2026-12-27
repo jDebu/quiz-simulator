@@ -8,8 +8,9 @@
     <div class="login-wrap">
       <div class="card">
         <h1>Simulador de examen CAS</h1>
-        <p class="mu" style="margin-top:4px">Elige el tipo de examen e inicia sesión.</p>
+        <p class="mu" style="margin-top:4px">{{ fixedExam ? 'Ingresa tu nombre para comenzar.' : 'Elige el tipo de examen e inicia sesión.' }}</p>
 
+        <template v-if="!fixedExam">
         <label for="ex">Tipo de examen</label>
         <div class="combo">
           <input
@@ -32,11 +33,22 @@
             <li class="mu">Sin resultados</li>
           </ul>
         </div>
-        <div v-if="selectedExam" class="mu" style="margin-top:6px">
-          {{ selectedExam.questionsPerExam }} preguntas · {{ selectedExam.timeLimitMinutes }} min ·
-          {{ selectedExam.pointsPerQuestion }} pts c/u · mínimo {{ selectedExam.passingScore }} pts
-        </div>
         <p v-if="errors.exam" class="err">{{ errors.exam }}</p>
+        </template>
+        <div v-else class="card" style="background:color-mix(in srgb,var(--pr) 8%,var(--card));margin-bottom:12px">
+          <b>{{ selectedExam?.title }}</b>
+          <p class="mu" style="margin-top:4px;font-size:13px">{{ selectedExam?.entity }}</p>
+        </div>
+        <div v-if="selectedExam" class="mu" style="margin:6px 0">
+          <template v-if="selectedExam.mode === 'interview'">
+            {{ selectedExam.questionsPerExam }} preguntas ·
+            ~{{ Math.ceil((selectedExam.timePerQuestionSeconds ?? 150) / 60) }} min por pregunta · respuestas habladas o escritas
+          </template>
+          <template v-else>
+            {{ selectedExam.questionsPerExam }} preguntas · {{ selectedExam.timeLimitMinutes }} min ·
+            {{ selectedExam.pointsPerQuestion }} pts c/u · mínimo {{ selectedExam.passingScore }} pts
+          </template>
+        </div>
 
         <label for="us">{{ isDrive ? 'Nombre y apellido' : 'Usuario' }}</label>
         <input id="us" v-model="username" autocomplete="username" :class="{ 'err-border': errors.username }" />
@@ -90,8 +102,17 @@ const isDrive = BACKEND === 'drive'
 const resumeCode = ref(isDrive ? store.savedAttemptCode() : '')
 const resuming = ref(false)
 
-// Enlace único /e/CODE redirige a /?e=CODE: se retoma el examen automáticamente
+/** Enlace por perfil /#/q/<quizId>: quiz preseleccionado, sin buscador. */
+const fixedExam = ref<Quiz | null>(null)
+
 onMounted(() => {
+  const qid = String(route.params.quizId ?? '')
+  if (qid) {
+    const found = store.publishedQuizzes().find(q => q.id === qid)
+    if (found) { fixedExam.value = found; pickExam(found) }
+    else errors.value = { exam: 'Este quiz no está disponible.' }
+  }
+  // Enlace único /e/CODE redirige a /?e=CODE: se retoma el examen automáticamente
   const code = String(route.query.e ?? '')
   if (isDrive && code) {
     resumeCode.value = code

@@ -21,8 +21,57 @@
     </div>
 
     <div class="exam-layout" v-if="questions.length">
-      <!-- Questions column -->
-      <section class="card">
+      <!-- Entrevista: pregunta abierta con caja de texto + dictado por voz -->
+      <section v-if="isInterview" class="card">
+        <div class="mu">
+          Pregunta {{ currentIndex + 1 }} de {{ questions.length }} · Respondidas {{ answeredCount }}
+        </div>
+        <div class="progress-bar">
+          <i :style="{ width: progress + '%' }"></i>
+        </div>
+
+        <div v-if="perQSeconds" style="display:flex;justify-content:space-between;align-items:baseline;margin:6px 0">
+          <span class="mu">Tiempo para esta pregunta</span>
+          <b class="timer" :class="{ warning: qRemaining <= 30 && qRemaining > 10, danger: qRemaining <= 10 }" style="font-size:18px">{{ formatTime(qRemaining) }}</b>
+        </div>
+
+        <span v-if="currentQ?.concept" class="badge dr" style="display:inline-block;margin-bottom:6px">{{ currentQ.concept }}</span>
+        <p class="question-text">{{ currentQ?.prompt }}</p>
+
+        <VoiceTextarea
+          ref="vtRef"
+          :model-value="answerText"
+          :rows="8"
+          @update:model-value="setText"
+        />
+
+        <div class="nav">
+          <button class="btn sec" :disabled="currentIndex === 0" @click="prevQ">← Anterior</button>
+          <button
+            v-if="currentIndex < questions.length - 1"
+            class="btn sec"
+            @click="nextQ"
+          >Siguiente →</button>
+          <button v-else class="btn" @click="submitManual">Finalizar entrevista</button>
+        </div>
+
+        <p v-if="unansweredCount" class="mu" style="margin-top:8px;font-size:13px">
+          {{ unansweredCount }} pregunta(s) aún sin responder — puedes volver con los números.
+        </p>
+
+        <div class="nav-dots">
+          <button
+            v-for="(q, i) in questions"
+            :key="q.id"
+            :class="{ answered: isAnswered(q.id), current: i === currentIndex }"
+            @click="goTo(i)"
+            :aria-label="'Ir a pregunta ' + (i + 1)"
+          >{{ i + 1 }}</button>
+        </div>
+      </section>
+
+      <!-- Examen: preguntas de opción múltiple -->
+      <section v-else class="card">
         <div class="mu">
           Pregunta {{ currentIndex + 1 }} de {{ questions.length }} · Respondidas {{ answeredCount }}
         </div>
@@ -83,6 +132,14 @@
           >{{ formatTime(remaining) }}</div>
         </div>
 
+        <div v-if="isInterview" class="card">
+          <h2 style="font-size:15px;margin-bottom:8px">Prueba de micrófono (opcional)</h2>
+          <p class="mu" style="font-size:13px;margin-bottom:8px">
+            Di una frase para verificar que el dictado funciona. Si no, puedes escribir normal.
+          </p>
+          <VoiceTextarea v-model="micTest" :rows="3" placeholder="Di algo para probar…" />
+        </div>
+
         <div class="card">
           <h2 style="font-size:15px;margin-bottom:8px">Indicaciones</h2>
           <ul>
@@ -114,19 +171,27 @@
         <h1 style="color:var(--ko);font-size:22px;margin:6px 0">¡Se acabó el tiempo!</h1>
         <p class="mu">Tu examen se envió automáticamente con las respuestas que alcanzaste a marcar.</p>
       </template>
-      <p v-else class="mu">Examen finalizado</p>
+      <template v-else-if="result.mode === 'interview'">
+        <p class="mu">Entrevista finalizada</p>
+        <div style="font-size:44px">✅</div>
+        <h1 style="font-size:20px;margin:6px 0">¡Tus respuestas fueron registradas!</h1>
+        <p class="mu">Respondiste {{ result.answeredCount ?? 0 }} de {{ questions.length || '—' }} preguntas. El equipo técnico las revisará.</p>
+      </template>
+      <template v-else>
+        <p class="mu">Examen finalizado</p>
 
-      <div class="score">{{ result.score }} / {{ result.maxScore }}</div>
-      <span class="badge" :class="result.passed ? 'ok' : 'ko'">
-        {{ result.passed ? 'APROBADO' : 'NO APROBADO' }}
-      </span>
+        <div class="score">{{ result.score }} / {{ result.maxScore }}</div>
+        <span class="badge" :class="result.passed ? 'ok' : 'ko'">
+          {{ result.passed ? 'APROBADO' : 'NO APROBADO' }}
+        </span>
 
-      <p class="mu" style="margin-top:14px">
-        Correctas: <b>{{ result.correctCount }}</b> ·
-        Incorrectas: <b>{{ result.incorrectCount }}</b> ·
-        Sin responder: <b>{{ result.unansweredCount }}</b><br>
-        Puntaje mínimo para aprobar: {{ result.passingScore }}
-      </p>
+        <p class="mu" style="margin-top:14px">
+          Correctas: <b>{{ result.correctCount }}</b> ·
+          Incorrectas: <b>{{ result.incorrectCount }}</b> ·
+          Sin responder: <b>{{ result.unansweredCount }}</b><br>
+          Puntaje mínimo para aprobar: {{ result.passingScore }}
+        </p>
+      </template>
 
       <p class="mu" style="margin-top:10px">
         Cierre de sesión automático en <b>{{ closeCountdown }}</b> s
@@ -143,11 +208,14 @@ import { useRouter } from 'vue-router'
 import { useAppStore } from '../store'
 import type { AttemptResult } from '../store'
 import { BACKEND } from '../store'
+import VoiceTextarea from '../components/VoiceTextarea.vue'
 
 const store = useAppStore()
 const router = useRouter()
 const attempt = computed(() => store.attempt)
 const questions = computed(() => store.attempt?.questions ?? [])
+const isInterview = computed(() => store.attempt?.quiz.mode === 'interview')
+const perQSeconds = computed(() => store.attempt?.quiz.timePerQuestionSeconds ?? null)
 
 const currentIndex = ref(0)
 const currentQ = computed(() => questions.value[currentIndex.value])
@@ -167,12 +235,45 @@ async function copyLink() {
   setTimeout(() => { copied.value = false }, 2000)
 }
 
-const answeredCount = computed(() =>
-  questions.value.filter(q => (attempt.value?.answers[q.id] ?? null) !== null).length
-)
+/** Una respuesta cuenta: opción elegida (mcq) o texto no vacío (open). */
+function isAnswered(qid: string): boolean {
+  const v = attempt.value?.answers[qid]
+  return typeof v === 'string' ? v.trim().length > 0 : v != null
+}
+
+const answeredCount = computed(() => questions.value.filter(q => isAnswered(q.id)).length)
 const unansweredCount = computed(() => questions.value.length - answeredCount.value)
 const allAnswered = computed(() => unansweredCount.value === 0)
 const progress = computed(() => ((currentIndex.value + 1) / Math.max(questions.value.length, 1)) * 100)
+
+/* Entrevista: texto libre + timer por pregunta */
+const vtRef = ref<InstanceType<typeof VoiceTextarea> | null>(null)
+const micTest = ref('')
+const qRemaining = ref(0)
+const answerText = computed(() => {
+  const q = currentQ.value
+  const v = q ? attempt.value?.answers[q.id] : ''
+  return typeof v === 'string' ? v : ''
+})
+
+function setText(v: string) {
+  const q = currentQ.value
+  if (q) store.setAnswer(q.id, v)
+}
+
+function goTo(i: number) {
+  vtRef.value?.detener?.() // corta el dictado antes de cambiar de pregunta
+  currentIndex.value = i
+  qRemaining.value = perQSeconds.value ?? 0
+}
+const nextQ = () => goTo(Math.min(currentIndex.value + 1, questions.value.length - 1))
+const prevQ = () => goTo(Math.max(currentIndex.value - 1, 0))
+
+function submitManual() {
+  if (unansweredCount.value > 0 &&
+      !window.confirm(`Te faltan ${unansweredCount.value} pregunta(s) sin responder. ¿Enviar de todos modos?`)) return
+  void submit('manual')
+}
 
 let examTimer: ReturnType<typeof setInterval> | null = null
 let closeTimer: ReturnType<typeof setInterval> | null = null
@@ -236,6 +337,8 @@ onMounted(() => {
   }
   remaining.value = Math.max(0, Math.floor((store.attempt.expiresAt - Date.now()) / 1000))
 
+  qRemaining.value = perQSeconds.value ?? 0
+
   examTimer = setInterval(() => {
     if (!store.attempt) return
     remaining.value = Math.max(0, Math.floor((store.attempt.expiresAt - Date.now()) / 1000))
@@ -248,6 +351,15 @@ onMounted(() => {
       clearInterval(examTimer!)
       examTimer = null
       submit('time_expired')
+      return
+    }
+    // Timer por pregunta (entrevista): al agotarse avanza; en la última entrega
+    if (isInterview.value && perQSeconds.value && !result.value) {
+      qRemaining.value--
+      if (qRemaining.value <= 0) {
+        if (currentIndex.value < questions.value.length - 1) nextQ()
+        else submit('time_expired')
+      }
     }
   }, 1000)
 })
