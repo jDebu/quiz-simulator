@@ -45,7 +45,7 @@ const emit = defineEmits<{ 'update:modelValue': [string] }>()
 import { ref, computed, onBeforeUnmount } from 'vue'
 
 interface SRResult { 0: { transcript: string }; isFinal: boolean }
-interface SREvent { results: ArrayLike<SRResult> }
+interface SREvent { results: ArrayLike<SRResult>; resultIndex: number }
 interface SRInstance {
   lang: string; continuous: boolean; interimResults: boolean
   onresult: ((e: SREvent) => void) | null
@@ -72,8 +72,15 @@ const status = computed(() => {
 })
 
 let rec: SRInstance | null = null
-let textoPrevio = '' // lo ya escrito antes de dictar (se conserva)
-let finalTexto = '' // texto ya confirmado en esta sesión de dictado
+let lastInterim = '' // último texto provisional emitido (sufijo del textarea)
+
+/** Quita el sufijo `suf` de `s` si está (el provisional que el usuario no borró). */
+function stripSuffix(s: string, suf: string): string {
+  return suf && s.endsWith(suf) ? s.slice(0, s.length - suf.length) : s
+}
+function sep(base: string): string {
+  return base && !/\s$/.test(base) ? ' ' : ''
+}
 
 function iniciar() {
   if (!SR) return
@@ -83,17 +90,21 @@ function iniciar() {
   rec.continuous = true
   rec.interimResults = true
 
-  textoPrevio = props.modelValue ? props.modelValue.trimEnd() + ' ' : ''
-  finalTexto = ''
+  lastInterim = ''
 
   rec.onresult = (e) => {
+    // Los resultados son acumulativos: solo los nuevos (resultIndex en adelante) importan
+    let newFinal = ''
     let interim = ''
-    for (let i = 0; i < e.results.length; i++) {
+    for (let i = e.resultIndex ?? 0; i < e.results.length; i++) {
       const r = e.results[i]
-      if (r.isFinal) finalTexto += r[0].transcript + ' '
+      if (r.isFinal) newFinal += r[0].transcript.trim() + ' '
       else interim += r[0].transcript
     }
-    emit('update:modelValue', textoPrevio + finalTexto + interim)
+    // base = texto actual sin el provisional anterior → respeta ediciones/borrados manuales
+    const base = stripSuffix(props.modelValue, lastInterim)
+    emit('update:modelValue', base + (newFinal ? sep(base) + newFinal : '') + interim)
+    lastInterim = interim
   }
   rec.onerror = (e) => {
     escuchando.value = false
@@ -105,7 +116,7 @@ function iniciar() {
           ? 'El dictado necesita conexión (servicio del navegador) — puedes escribir.'
           : `No se pudo dictar (${e.error}) — puedes escribir.`
   }
-  rec.onend = () => { escuchando.value = false }
+  rec.onend = () => { escuchando.value = false; lastInterim = '' }
   try { rec.start(); escuchando.value = true } catch { /* start() concurrente */ }
 }
 
