@@ -519,7 +519,7 @@ function startExam_(b) {
     startedAt: new Date(now).toISOString(), expiresAt: new Date(now + totalMs).toISOString(),
     timeLimitMinutes: quiz.timeLimitMinutes, pointsPerQuestion: quiz.pointsPerQuestion, passingScore: quiz.passingScore,
     maxScore: quiz.questionsPerExam * quiz.pointsPerQuestion,
-    snapshot: drawn, answers: {}, submittedAt: null, result: null,
+    snapshot: drawn, answers: {}, signals: [], qTimes: {}, submittedAt: null, result: null,
   }
   writeJson_(sub_('intentos'), doc.code + '.json', doc)
   return examPayload_(doc, now)
@@ -537,7 +537,8 @@ function examPayload_(doc, now) {
   if (doc.status === 'submitted') return { code: doc.code, submitted: true, name: doc.name, quiz: metaOf_(doc), result: doc.result }
   return {
     code: doc.code, submitted: false, name: doc.name, quiz: metaOf_(doc), questions: safeQuestions_(doc),
-    answers: doc.answers, startedAt: Date.parse(doc.startedAt), expiresAt: Date.parse(doc.expiresAt), serverNow: now,
+    answers: doc.answers, signals: doc.signals || [], qTimes: doc.qTimes || {},
+    startedAt: Date.parse(doc.startedAt), expiresAt: Date.parse(doc.expiresAt), serverNow: now,
   }
 }
 
@@ -556,6 +557,44 @@ function cleanAnswers_(doc, raw) {
   return out
 }
 
+/** Señales anti-trampas del cliente: [{t,k,q,v}] acotadas y saneadas. */
+function cleanSignals_(raw) {
+  const out = []
+  if (!raw || !Array.isArray(raw)) return out
+  for (let i = Math.max(0, raw.length - 600); i < raw.length; i++) {
+    const s = raw[i]
+    if (!s || typeof s !== 'object') continue
+    const t = Number(s.t)
+    if (!isFinite(t) || t <= 0) continue
+    out.push({ t: t, k: String(s.k || '').slice(0, 20), q: Number(s.q) || undefined, v: s.v != null ? String(s.v).slice(0, 30) : undefined })
+  }
+  return out
+}
+
+/** Une señales viejas + nuevas sin duplicar (el cliente manda el historial completo). */
+function mergeSignals_(old, raw) {
+  const seen = {}
+  const out = []
+  ;(old || []).concat(cleanSignals_(raw)).forEach(function (s) {
+    const key = s.t + '|' + s.k + '|' + (s.q || '') + '|' + (s.v || '')
+    if (!seen[key]) { seen[key] = true; out.push(s) }
+  })
+  return out.slice(-600)
+}
+
+/** Ms por número de pregunta: se conserva el mayor entre lo viejo y lo nuevo. */
+function cleanQTimes_(doc, raw) {
+  const out = Object.assign({}, doc.qTimes || {})
+  if (!raw || typeof raw !== 'object') return out
+  const n = doc.snapshot.length
+  for (const k in raw) {
+    const q = Number(k)
+    const ms = Number(raw[k])
+    if (q >= 1 && q <= n && isFinite(ms) && ms >= 0) out[q] = Math.min(ms, 3600000)
+  }
+  return out
+}
+
 function getExam_(b) {
   let doc = loadAttempt_(b.code)
   const now = Date.now()
@@ -570,13 +609,15 @@ function saveProgress_(b) {
   if (doc.status !== 'in_progress') return { saved: false }
   if (Date.now() > Date.parse(doc.expiresAt) + CFG.GRACE_MS) return { saved: false }
   doc.answers = cleanAnswers_(doc, b.answers)
+  doc.signals = mergeSignals_(doc.signals, b.signals)
+  doc.qTimes = cleanQTimes_(doc, b.qTimes)
   writeJson_(sub_('intentos'), doc.code + '.json', doc)
   return { saved: true }
 }
 
 function submitExam_(b) {
   const reason = b.reason === 'time_expired' ? 'time_expired' : 'manual'
-  const doc = finalize_(String(b.code || '').trim().toUpperCase(), b.answers, reason)
+  const doc = finalize_(String(b.code || '').trim().toUpperCase(), b.answers, reason, b.signals, b.qTimes)
   return { result: doc.result }
 }
 
@@ -584,12 +625,15 @@ function submitExam_(b) {
  * Califica en el servidor. Si el postulante entrega fuera de plazo se ignoran las respuestas que manda
  * ahora y se usan las últimas guardadas a tiempo con saveProgress.
  */
-function finalize_(code, rawAnswers, reason) {
+function finalize_(code, rawAnswers, reason, rawSignals, rawQTimes) {
   return withLock_(function () {
     const doc = loadAttempt_(code)
     if (doc.status === 'submitted') return doc
     const now = Date.now()
     const late = now > Date.parse(doc.expiresAt) + CFG.GRACE_MS
+    // Las señales se guardan siempre (aunque el envío llegue tarde, son evidencia)
+    doc.signals = mergeSignals_(doc.signals, rawSignals)
+    doc.qTimes = cleanQTimes_(doc, rawQTimes)
     if (rawAnswers && !late) doc.answers = cleanAnswers_(doc, rawAnswers)
     if (late) reason = 'time_expired'
 

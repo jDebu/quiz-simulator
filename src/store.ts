@@ -8,7 +8,7 @@ import {
   apiSaveProgress, apiSaveQuiz, apiSetPublished, apiStartExam, apiSubmitExam,
   type ExamPayload, type SessionUser,
 } from './lib/api'
-export type { Option, Question, Quiz, AttemptResult, Attempt } from './types'
+export type { Option, Question, Quiz, AttemptResult, Attempt, AttemptSignal } from './types'
 import type { Option, Question, Quiz, AttemptResult, Attempt } from './types'
 
 export function newId(): string {
@@ -42,6 +42,8 @@ function attemptFromPayload(p: ExamPayload): Attempt {
     answers: Object.fromEntries(questions.map(q => [q.id, p.answers?.[q.id] ?? null])),
     startedAt: (p.startedAt ?? now) + skew,
     expiresAt: (p.expiresAt ?? now) + skew,
+    signals: p.signals ?? [],
+    qTimes: p.qTimes ?? {},
   }
 }
 
@@ -264,7 +266,7 @@ export const useAppStore = defineStore('app', () => {
     if (progressTimer) { clearTimeout(progressTimer); progressTimer = null }
     const a = attempt.value
     if (!DRIVE || !a?.code || a.result) return
-    try { await apiSaveProgress(a.code, a.answers) } catch { /* se reintenta con la próxima respuesta o al entregar */ }
+    try { await apiSaveProgress(a.code, a.answers, a.signals, a.qTimes) } catch { /* se reintenta con la próxima respuesta o al entregar */ }
   }
 
   /** Retoma un examen desde su código o enlace (backend Drive). */
@@ -328,6 +330,24 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  /** Registra una señal anti-trampas (cambio de pestaña, blur, paste…) y la persiste. */
+  function pushSignal(k: string, q?: number, v?: string) {
+    const a = attempt.value
+    if (!a || a.result) return
+    if (!a.signals) a.signals = []
+    a.signals.push({ t: Date.now(), k, q, v })
+    if (a.signals.length > 600) a.signals = a.signals.slice(-600)
+    if (DRIVE) scheduleProgress()
+  }
+
+  /** Acumula milisegundos de pantalla en la pregunta `q` (1-based). */
+  function addQTime(q: number, ms: number) {
+    const a = attempt.value
+    if (!a || a.result || q < 1) return
+    if (!a.qTimes) a.qTimes = {}
+    a.qTimes[q] = (a.qTimes[q] ?? 0) + ms
+  }
+
   function setAnswer(questionId: string, optionId: string) {
     if (!attempt.value) return
     attempt.value.answers[questionId] = optionId
@@ -350,7 +370,7 @@ export const useAppStore = defineStore('app', () => {
       let last: unknown
       for (let i = 0; i < 3; i++) { // la red móvil falla: se reintenta antes de rendirse
         try {
-          const result = await apiSubmitExam(a.code, a.answers, reason)
+          const result = await apiSubmitExam(a.code, a.answers, reason, a.signals, a.qTimes)
           a.result = result
           clearSavedAttempt()
           return result
@@ -611,6 +631,7 @@ export const useAppStore = defineStore('app', () => {
     quizzes, currentUser, isAdmin, attempt, loading, dbError, session, canEdit,
     init, login, adminLogin, logout, reloadQuizzes, publishedQuizzes,
     startAttempt, setAnswer, submitAttempt, resumeAttempt, savedAttemptCode, flushProgress,
+    pushSignal, addQTime,
     upsertQuiz, removeQuiz, canPublish, togglePublish,
     addQuestion, addQuestions, importQuiz, updateQuestion, removeQuestion,
   }

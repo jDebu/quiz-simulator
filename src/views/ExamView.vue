@@ -282,8 +282,68 @@ function setText(v: string) {
   if (q) store.setAnswer(q.id, v)
 }
 
+/* ── Anti-trampas: señales de comportamiento ── */
+let qEnteredAt = Date.now()      // cuándo se mostró la pregunta actual
+let awayStartedAt = 0            // cuándo salió de la pestaña/ventana (0 = aquí)
+let lastMouseOut = 0             // throttle del mouseout
+
+/** Tiempo de pantalla de la pregunta actual (descontando lo que estuvo fuera). */
+function trackQTime() {
+  const el = Date.now() - qEnteredAt
+  if (el > 0) store.addQTime(currentIndex.value + 1, el)
+  qEnteredAt = Date.now()
+}
+
+function onVis() {
+  if (result.value) return
+  if (document.hidden) {
+    if (!awayStartedAt) {
+      awayStartedAt = Date.now()
+      trackQTime()
+      store.pushSignal('tabAway', currentIndex.value + 1)
+    }
+  } else if (awayStartedAt) {
+    store.pushSignal('back', currentIndex.value + 1, String(Math.round((Date.now() - awayStartedAt) / 1000)))
+    awayStartedAt = 0
+  }
+}
+/** blur = la ventana perdió foco (otro navegador, otra app). Si además se ocultó
+ *  la pestaña, onVis ya marcó awayStartedAt y aquí solo anotamos el motivo. */
+function onBlur() {
+  if (result.value) return
+  if (!document.hidden) {
+    if (!awayStartedAt) { awayStartedAt = Date.now(); trackQTime() }
+    store.pushSignal('winAway', currentIndex.value + 1)
+  }
+}
+function onFocus() {
+  if (awayStartedAt && !document.hidden) {
+    store.pushSignal('back', currentIndex.value + 1, String(Math.round((Date.now() - awayStartedAt) / 1000)))
+    awayStartedAt = 0
+  }
+}
+function onPaste(e: ClipboardEvent) {
+  if (result.value) return
+  const len = e.clipboardData?.getData('text/plain').length ?? 0
+  store.pushSignal('paste', currentIndex.value + 1, String(len))
+}
+function onCopy() {
+  if (result.value) return
+  store.pushSignal('copy', currentIndex.value + 1)
+}
+/** Señal débil: el puntero sale de la ventana (no prueba que mire afuera, pero
+ *  repetirlo mucho junto a respuestas largas es sospechoso). */
+function onMouseOut(e: MouseEvent) {
+  if (result.value || e.relatedTarget) return
+  const now = Date.now()
+  if (now - lastMouseOut < 10000) return // máx. 1 cada 10 s
+  lastMouseOut = now
+  store.pushSignal('mouseOut', currentIndex.value + 1)
+}
+
 function goTo(i: number) {
   vtRef.value?.detener?.() // corta el dictado antes de cambiar de pregunta
+  trackQTime()
   currentIndex.value = i
   if (perQSeconds.value) {
     if (!qStartTimes[i]) { qStartTimes[i] = Date.now(); saveQTimes() }
@@ -318,6 +378,7 @@ function selectAnswer(optionId: string) {
 
 async function submit(reason: 'manual' | 'time_expired') {
   if (examTimer) { clearInterval(examTimer); examTimer = null }
+  trackQTime() // cierra el tiempo de la última pregunta vista
   try {
     result.value = await store.submitAttempt(reason)
     submitError.value = ''
@@ -368,6 +429,15 @@ onMounted(() => {
     qRemaining.value = qElapsedLeft(0)
   }
 
+  // Listeners anti-trampas (solo mientras dura el intento)
+  qEnteredAt = Date.now()
+  document.addEventListener('visibilitychange', onVis)
+  window.addEventListener('blur', onBlur)
+  window.addEventListener('focus', onFocus)
+  document.addEventListener('paste', onPaste)
+  document.addEventListener('copy', onCopy)
+  document.addEventListener('mouseout', onMouseOut)
+
   examTimer = setInterval(() => {
     if (!store.attempt) return
     remaining.value = Math.max(0, Math.floor((store.attempt.expiresAt - Date.now()) / 1000))
@@ -398,5 +468,13 @@ onUnmounted(() => {
   if (retryTimer) clearTimeout(retryTimer)
   if (examTimer) clearInterval(examTimer)
   if (closeTimer) clearInterval(closeTimer)
+  trackQTime()
+  void store.flushProgress()
+  document.removeEventListener('visibilitychange', onVis)
+  window.removeEventListener('blur', onBlur)
+  window.removeEventListener('focus', onFocus)
+  document.removeEventListener('paste', onPaste)
+  document.removeEventListener('copy', onCopy)
+  document.removeEventListener('mouseout', onMouseOut)
 })
 </script>

@@ -2,7 +2,7 @@
  * Cliente del Apps Script «quiz-db.gs» (base de datos en Google Drive).
  * Todas las llamadas son POST `text/plain` (petición "simple": sin preflight CORS) y SÍ se lee la respuesta.
  */
-import type { Quiz, AttemptResult, Question } from '../types'
+import type { Quiz, AttemptResult, Question, AttemptSignal } from '../types'
 
 const URL_ = (import.meta.env.VITE_QUIZ_API_URL as string | undefined) ?? ''
 export const API_ENABLED = !!URL_
@@ -46,6 +46,10 @@ export interface ExamPayload {
   quiz: { id: string; title: string; mode?: 'exam' | 'interview'; timeLimitMinutes: number; timePerQuestionSeconds?: number | null; questionsPerExam: number; pointsPerQuestion: number; passingScore: number }
   questions?: Pick<Question, 'id' | 'prompt' | 'options' | 'type' | 'concept'>[]
   answers?: Record<string, string>
+  /** Señales anti-trampas ya guardadas en el intento (al retomar) */
+  signals?: AttemptSignal[]
+  /** Ms por número de pregunta ya acumulados */
+  qTimes?: Record<number, number>
   startedAt?: number
   expiresAt?: number
   serverNow?: number
@@ -62,9 +66,10 @@ export interface DetailRow { code: string; name: string; n: number; questionId: 
 export const apiListQuizzes = () => call<{ quizzes: Quiz[] }>('listQuizzes').then(r => r.quizzes.map(q => ({ ...q, questions: [] })))
 export const apiStartExam = (quizId: string, name: string) => call<ExamPayload>('startExam', { quizId, name })
 export const apiGetExam = (code: string) => call<ExamPayload>('getExam', { code })
-export const apiSaveProgress = (code: string, answers: Record<string, string | null>) => call('saveProgress', { code, answers })
-export const apiSubmitExam = (code: string, answers: Record<string, string | null>, reason: string) =>
-  call<{ result: AttemptResult }>('submitExam', { code, answers, reason }).then(r => r.result)
+export const apiSaveProgress = (code: string, answers: Record<string, string | null>, signals?: AttemptSignal[], qTimes?: Record<number, number>) =>
+  call('saveProgress', { code, answers, signals, qTimes })
+export const apiSubmitExam = (code: string, answers: Record<string, string | null>, reason: string, signals?: AttemptSignal[], qTimes?: Record<number, number>) =>
+  call<{ result: AttemptResult }>('submitExam', { code, answers, reason, signals, qTimes }).then(r => r.result)
 
 /* ── Sesión ── */
 export async function apiLogin(username: string, password: string): Promise<SessionUser> {
@@ -89,6 +94,10 @@ export interface AttemptDoc {
   mode?: string
   answers: Record<string, string>; result: AttemptResult | null
   snapshot: Question[]
+  /** Señales anti-trampas del intento */
+  signals?: AttemptSignal[]
+  /** Ms por número de pregunta (clave como string al venir de JSON) */
+  qTimes?: Record<string, number>
 }
 export const apiAttemptDetail = (code: string) => call<{ attempt: AttemptDoc }>('getAttemptDetail', { code }, true).then(r => r.attempt)
 

@@ -259,12 +259,35 @@ t('modo interview: preguntas abiertas con respuestas de texto', () => {
   assert.strictEqual(resumed.answers.iq1, 'Usaría broadcast join y cachearía el DF')
   assert.ok(!('iq2' in resumed.answers), 'texto vacío no se guarda')
 
+  // señales anti-trampas: se guardan, se devuelven al retomar y se acumulan al entregar
+  ok(call('saveProgress', {
+    code: it.code,
+    answers: { iq1: 'Usaría broadcast join y cachearía el DF' },
+    signals: [{ t: 1000, k: 'tabAway', q: 1 }, { t: 2000, k: 'paste', q: 1, v: '340' }],
+    qTimes: { 1: 42000, 2: 5000, 99: 1 },
+  }), 'save signals')
+  const res2 = ok(call('getExam', { code: it.code }), 'resume con señales')
+  assert.strictEqual(res2.signals.length, 2, 'señales guardadas')
+  assert.strictEqual(res2.signals[1].v, '340')
+  assert.strictEqual(res2.qTimes['1'], 42000, 'tiempo por pregunta')
+  assert.ok(!('99' in res2.qTimes), 'pregunta fuera de rango descartada')
+
   // al entregar queda PENDIENTE de evaluación (sin aprobado/reprobado)
   // (el cliente manda el mapa completo de respuestas, igual que en modo examen)
-  const res = ok(call('submitExam', { code: it.code, answers: { iq1: 'Usaría broadcast join y cachearía el DF', iq2: 'que correr dos veces da lo mismo' }, reason: 'manual' }), 'submit interview').result
+  const res = ok(call('submitExam', {
+    code: it.code,
+    answers: { iq1: 'Usaría broadcast join y cachearía el DF', iq2: 'que correr dos veces da lo mismo' },
+    reason: 'manual',
+    signals: [{ t: 1000, k: 'tabAway', q: 1 }, { t: 2000, k: 'paste', q: 1, v: '340' }, { t: 3000, k: 'winAway', q: 2 }],
+    qTimes: { 1: 42000, 2: 60000 },
+  }), 'submit interview').result
   assert.strictEqual(res.mode, 'interview')
   assert.strictEqual(res.passed, false)
   assert.strictEqual(res.answeredCount, 2)
+  const doc = ok(call('getAttemptDetail', { code: it.code }, adminTok), 'detalle intento').attempt
+  assert.strictEqual(doc.signals.length, 3, 'señales fusionadas sin duplicar')
+  assert.strictEqual(doc.signals[2].k, 'winAway')
+  assert.strictEqual(doc.qTimes['2'], 60000)
   const row = [...sheets.values()][0].Intentos.at(-1)
   assert.strictEqual(row[9], 'PENDIENTE')
   const detail = [...sheets.values()][0].Detalle.at(-1)

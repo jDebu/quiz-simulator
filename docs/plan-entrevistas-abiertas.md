@@ -44,18 +44,24 @@ respuestas con la guía de evaluación al lado.
 Nada impide al 100% que alguien pegue una respuesta generada por IA en una
 entrevista remota abierta. Diseño por capas, en orden de costo/efectividad:
 
-### 1. Señales de comportamiento (bajo costo, alto valor)
+### 1. Señales de comportamiento ✅ implementado
 - **Timer por pregunta (~2.5 min)**: la presión de tiempo hace inviable
-  escribir un prompt, esperar la respuesta y editarla. Ya implementado.
-- **Velocidad/tiempos de respuesta**: guardar `answeredAt` por pregunta →
-  respuestas instantáneas y perfectas en 20 s son sospechosas; el export ya
-  puede incluir el delta por pregunta.
-- **Eventos de copy/paste**: `document.addEventListener('paste')` en el
-  textarea — registrar `pastedLen` en el intento (no bloquear, solo marcar;
-  pegar un término técnico es legítimo). `visibilitychange` → cuenta de veces
-  que el candidato cambió de pestaña durante el examen.
-- El agente evaluador recibe estas señales en el markdown («cambió de pestaña
-  8 veces», «pegó 3 bloques largos») para ponderarlas.
+  escribir un prompt, esperar la respuesta y editarla.
+- **Señales por pregunta** (`AttemptSignal` {t,k,q,v} guardadas en el intento
+  vía `saveProgress`/`submitExam`, fusionadas en el servidor sin duplicar):
+  - `tabAway` — cambió de pestaña o minimizó (`visibilitychange`).
+  - `winAway` — la ventana perdió foco (`blur` sin ocultar): otro navegador o app.
+  - `back` — regresó; `v` = segundos fuera (el tiempo fuera se descuenta del
+    tiempo por pregunta).
+  - `paste` / `copy` — pegó o copió texto; `v` = caracteres del paste.
+  - `mouseOut` — el puntero salió de la ventana (**señal débil**, máx. 1/10 s).
+- **Tiempo por pregunta** (`qTimes`, ms acumulados por número): respuestas
+  largas en 15 s o muy pulidas en poco tiempo = sospechoso.
+- El **markdown de "Copiar para evaluar"** ya incluye la sección
+  «Señales de comportamiento» con totales y detalle por pregunta, y el detalle
+  del intento en `/admin/results` muestra ⚠ por pregunta.
+- *Mirar fuera del campo de visión* no es detectable sin webcam; `mouseOut` es
+  la aproximación débil. Tracking de mirada (MediaPipe/face-mesh) = fase futura.
 
 ### 2. Detección de estilo (en el prompt del agente)
 Instruir al evaluador a marcar: respuestas demasiado estructuradas/completas

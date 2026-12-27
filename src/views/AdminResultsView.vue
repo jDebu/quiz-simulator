@@ -113,6 +113,12 @@
             <div style="margin-top:6px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;white-space:pre-wrap;font-size:13px">
               {{ typeof detail.answers[q.id] === 'string' && detail.answers[q.id] ? detail.answers[q.id] : 'Sin respuesta' }}
             </div>
+            <p v-if="signalSummary(detail, i + 1)" class="mu" style="font-size:12px;margin-top:4px;color:var(--ko)">
+              ⚠ {{ signalSummary(detail, i + 1) }}
+            </p>
+            <p v-if="qTimeOf(detail, i + 1)" class="mu" style="font-size:12px;margin-top:2px">
+              Tiempo en esta pregunta: {{ qTimeOf(detail, i + 1) }}
+            </p>
             <details v-if="q.expectedAnswer || q.probes?.length || q.redFlags?.length || q.reference" style="margin-top:6px">
               <summary class="mu" style="font-size:13px;cursor:pointer">Guía de evaluación</summary>
               <div style="font-size:13px;margin-top:6px;display:grid;gap:6px">
@@ -302,6 +308,32 @@ async function exportOne(code: string) {
   }
 }
 
+/* ── Señales anti-trampas: resumen por pregunta ── */
+
+/** Resumen corto para el detalle, ej. "cambió de pestaña ×2 · pegó 340 caracteres". */
+function signalSummary(doc: AttemptDoc, qnum: number): string {
+  const ev = (doc.signals ?? []).filter(s => s.q === qnum)
+  if (!ev.length) return ''
+  const parts: string[] = []
+  const cnt = (k: string) => ev.filter(s => s.k === k).length
+  if (cnt('tabAway')) parts.push(`cambió de pestaña/minimizó ×${cnt('tabAway')}`)
+  if (cnt('winAway')) parts.push(`la ventana perdió foco (¿otra app/navegador?) ×${cnt('winAway')}`)
+  const awaySecs = ev.filter(s => s.k === 'back').reduce((a, s) => a + (Number(s.v) || 0), 0)
+  if (awaySecs) parts.push(`estuvo fuera ~${awaySecs} s`)
+  const pasteChars = ev.filter(s => s.k === 'paste').reduce((a, s) => a + (Number(s.v) || 0), 0)
+  if (cnt('paste')) parts.push(`pegó texto ×${cnt('paste')} (~${pasteChars} caracteres)`)
+  if (cnt('copy')) parts.push(`copió texto ×${cnt('copy')}`)
+  if (cnt('mouseOut')) parts.push(`puntero fuera de la ventana ×${cnt('mouseOut')} (señal débil)`)
+  return parts.join(' · ')
+}
+
+function qTimeOf(doc: AttemptDoc, qnum: number): string {
+  const ms = doc.qTimes?.[String(qnum)] ?? 0
+  if (!ms) return ''
+  const s = Math.round(ms / 1000)
+  return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`
+}
+
 /* ── Copiar para evaluar: markdown listo para un agente (Claude, etc.) ── */
 const hasOpenQuestions = computed(() =>
   !!detail.value?.snapshot.some(q => q.type === 'open')
@@ -322,11 +354,39 @@ function evalMarkdown(doc: AttemptDoc): string {
     `Evalúa cada respuesta contra la respuesta esperada y las señales. Al final da:`,
     `1. Nivel estimado del candidato (junior / mid / semi-senior / senior) con justificación.`,
     `2. Fortalezas y puntos débiles frente al perfil del puesto.`,
-    `3. Recomendación final y un correo breve de feedback para el reclutador.`,
-    ``,
-    `## Respuestas del candidato`,
+    `3. Evalúa si las **señales de comportamiento** sugieren apoyo externo (IA, apuntes, otra persona):`,
+    `   respuestas muy pulidas vs. tiempo muy corto, pegados de texto largos, cambios de pestaña frecuentes`,
+    `   o pérdidas de foco de la ventana (abrir otra app/navegador). Comenta tu sospecha por pregunta.`,
+    `4. Recomendación final y un correo breve de feedback para el reclutador.`,
     ``,
   ]
+
+  /* Señales de comportamiento (anti-trampas) */
+  const sigs = doc.signals ?? []
+  if (sigs.length || Object.keys(doc.qTimes ?? {}).length) {
+    lines.push(`## Señales de comportamiento (anti-trampas)`, ``)
+    const awayTab = sigs.filter(s => s.k === 'tabAway').length
+    const awayWin = sigs.filter(s => s.k === 'winAway').length
+    const awaySecs = sigs.filter(s => s.k === 'back').reduce((a, s) => a + (Number(s.v) || 0), 0)
+    const pastes = sigs.filter(s => s.k === 'paste')
+    const copies = sigs.filter(s => s.k === 'copy').length
+    const mouts = sigs.filter(s => s.k === 'mouseOut').length
+    lines.push(`- Cambios de pestaña / minimizó el navegador: **${awayTab}**`)
+    lines.push(`- La ventana perdió foco (¿abrió otra app o navegador?): **${awayWin}**`)
+    lines.push(`- Tiempo total fuera de la entrevista: **~${awaySecs} s**`)
+    lines.push(`- Texto pegado desde el portapapeles: **${pastes.length}** veces (~${pastes.reduce((a, s) => a + (Number(s.v) || 0), 0)} caracteres)`)
+    lines.push(`- Copió texto (¿mandó la pregunta a una IA?): **${copies}**`)
+    lines.push(`- El puntero salió de la ventana: **${mouts}** (señal débil)`)
+    lines.push(``, `### Por pregunta`)
+    doc.snapshot.forEach((q, i) => {
+      const sum = signalSummary(doc, i + 1)
+      const t = qTimeOf(doc, i + 1)
+      if (sum || t) lines.push(`- **P${i + 1}** (${q.concept || q.prompt.slice(0, 60)}): ${t ? `tiempo ${t}` : ''}${sum ? ` — ${sum}` : ''}`)
+    })
+    lines.push(``, `> Sin señal en una pregunta = sin eventos detectados. \`mouseOut\` es débil: solo cuenta si se repite mucho.`, ``)
+  }
+
+  lines.push(`## Respuestas del candidato`, ``)
   doc.snapshot.forEach((q, i) => {
     if (q.type !== 'open') return
     const ans = typeof doc.answers[q.id] === 'string' ? doc.answers[q.id].trim() : ''

@@ -77,6 +77,20 @@ export interface AttemptResult {
   reason: 'manual' | 'time_expired'
 }
 
+/** Señal de comportamiento registrada durante el intento (anti-trampas nivel 1).
+ *  k: 'tabAway' (cambió de pestaña/minimizó) | 'winAway' (la ventana perdió foco,
+ *     ej. abrió OTRO navegador o app) | 'back' (volvió; v = segundos fuera) |
+ *     'paste' (pegó texto; v = caracteres) | 'copy' (copió, ej. la pregunta) |
+ *     'mouseOut' (el puntero salió de la ventana — señal débil). */
+export interface AttemptSignal {
+  /** Timestamp ms */
+  t: number
+  k: string
+  /** Número de pregunta (1-based) en pantalla cuando ocurrió */
+  q?: number
+  v?: string
+}
+
 export interface Attempt {
   id?: string
   /** Código único del examen (backend Drive): sirve para retomarlo desde un enlace */
@@ -90,4 +104,8 @@ export interface Attempt {
   startedAt: number
   expiresAt: number
   result?: AttemptResult
+  /** Señales anti-trampas acumuladas (se envían con cada guardado) */
+  signals?: AttemptSignal[]
+  /** Milisegundos acumulados por número de pregunta (1-based) */
+  qTimes?: Record<number, number>
 }
