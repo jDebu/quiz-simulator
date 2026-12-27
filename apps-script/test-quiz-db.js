@@ -229,6 +229,51 @@ t('changePassword y logout', () => {
   adminTok = ok(call('login', { username: 'admin', password: 'nueva-clave-9' }), 'login nuevo').token
 })
 
+t('modo interview: preguntas abiertas con respuestas de texto', () => {
+  // Quiz entrevista: preguntas abiertas con guía del evaluador (nunca sale al candidato)
+  const iq = {
+    id: 'entrevista', title: 'Entrevista Data Engineer', entity: 'Test', mode: 'interview',
+    timeLimitMinutes: 60, timePerQuestionSeconds: 120, questionsPerExam: 2,
+    pointsPerQuestion: 1, passingScore: 0, published: true,
+    questions: [
+      { id: 'iq1', type: 'open', prompt: '¿Cómo optimizarías un pipeline?', expectedAnswer: 'broadcast join...', concept: 'Spark', probes: [{ when: 'si no mide', question: '¿cómo mediste?', expect: 'métricas' }], redFlags: ['no mide'], reference: 'shuffle...', options: [], isPinned: true, fixedPosition: 1 },
+      { id: 'iq2', type: 'open', prompt: '¿Qué es idempotencia?', expectedAnswer: 'correr 2 veces = mismo resultado', options: [], isPinned: true, fixedPosition: 2 },
+    ],
+  }
+  const saved = ok(call('saveQuiz', { quiz: iq }, adminTok), 'save interview').quiz
+  assert.strictEqual(saved.mode, 'interview')
+  assert.strictEqual(saved.timePerQuestionSeconds, 120)
+  assert.strictEqual(saved.questions[0].expectedAnswer, 'broadcast join...')
+
+  // el candidato recibe la pregunta pero NO la guía de evaluación
+  const it = ok(call('startExam', { quizId: 'entrevista', name: 'Candidato X' }), 'start interview')
+  const json = JSON.stringify(it)
+  assert.ok(!json.includes('expectedAnswer'), 'no filtró respuesta esperada')
+  assert.ok(!json.includes('redFlags'), 'no filtró red flags')
+  assert.ok(!json.includes('probes'), 'no filtró repreguntas')
+  assert.strictEqual(it.questions[0].type, 'open')
+
+  // guarda texto libre y lo recupera al retomar
+  ok(call('saveProgress', { code: it.code, answers: { iq1: 'Usaría broadcast join y cachearía el DF', iq2: '   ' } }), 'save text')
+  const resumed = ok(call('getExam', { code: it.code }), 'resume interview')
+  assert.strictEqual(resumed.answers.iq1, 'Usaría broadcast join y cachearía el DF')
+  assert.ok(!('iq2' in resumed.answers), 'texto vacío no se guarda')
+
+  // al entregar queda PENDIENTE de evaluación (sin aprobado/reprobado)
+  // (el cliente manda el mapa completo de respuestas, igual que en modo examen)
+  const res = ok(call('submitExam', { code: it.code, answers: { iq1: 'Usaría broadcast join y cachearía el DF', iq2: 'que correr dos veces da lo mismo' }, reason: 'manual' }), 'submit interview').result
+  assert.strictEqual(res.mode, 'interview')
+  assert.strictEqual(res.passed, false)
+  assert.strictEqual(res.answeredCount, 2)
+  const row = [...sheets.values()][0].Intentos.at(-1)
+  assert.strictEqual(row[9], 'PENDIENTE')
+  const detail = [...sheets.values()][0].Detalle.at(-1)
+  assert.strictEqual(detail[6], 'que correr dos veces da lo mismo', 'la respuesta de texto llega a la hoja')
+  assert.strictEqual(detail[8], 'abierta')
+  ok(call('setPublished', { id: 'entrevista', published: false }, adminTok), 'despublicar entrevista')
+  ok(call('deleteQuiz', { id: 'entrevista' }, adminTok), 'borrar entrevista')
+})
+
 t('deleteQuiz / setPublished', () => {
   const un = ok(call('setPublished', { id: quiz.id, published: false }, adminTok), 'despublicar').quiz
   assert.strictEqual(un.published, false)

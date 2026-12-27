@@ -1,0 +1,564 @@
+{
+  "id": "fullstack-data",
+  "title": "Entrevista Fullstack (Python + Vue + IA, deseable data)",
+  "entity": "Evaluación técnica",
+  "mode": "interview",
+  "timeLimitMinutes": 45,
+  "timePerQuestionSeconds": 150,
+  "questionsPerExam": 18,
+  "pointsPerQuestion": 1,
+  "passingScore": 0,
+  "published": false,
+  "questions": [
+    {
+      "id": "fs-q01",
+      "type": "open",
+      "concept": "1. Arquitectura de una app fullstack desde cero",
+      "conceptDetail": "estructura frontend/backend, separación de responsabilidades",
+      "prompt": "Si te pidieran construir una herramienta interna con frontend en Vue y backend en Python desde cero, ¿cómo la estructurarías?",
+      "expectedAnswer": "Separaría el proyecto en dos servicios: frontend (Vue + Vite, con capas de vistas, stores y servicios API) y backend (FastAPI o Flask con routers por dominio, servicios y modelos). Definiría un contrato de API REST claro entre ambos, con validación en el backend (Pydantic) y manejo de errores consistente. Configuración por variables de entorno, ambientes dev/qa/prod separados, y CI con tests y linting desde el día uno. Si la solución crece, evaluaría separar por dominios/módulos en vez de capas puras.",
+      "probes": [
+        {
+          "when": "Si no habla del contrato API",
+          "question": "¿Cómo definirías el contrato entre el frontend y el backend?",
+          "expect": "Endpoints REST versionados, schemas de request/response, documentación OpenAPI automática con FastAPI."
+        },
+        {
+          "when": "Si no habla de configuración",
+          "question": "¿Dónde pondrías las credenciales y variables por ambiente?",
+          "expect": "Variables de entorno, .env no versionado, secret manager en producción, nunca hardcodeado."
+        },
+        {
+          "when": "Si no habla de calidad",
+          "question": "¿Qué harías para que el proyecto siga siendo mantenible a los 6 meses?",
+          "expect": "Testing, linters, tipado, code review, estructura por dominio, documentación de decisiones."
+        }
+      ],
+      "redFlags": [
+        "Un solo archivo o un script monolítico",
+        "Frontend y backend en el mismo proceso sin separación",
+        "Credenciales hardcodeadas",
+        "No menciona testing ni ambientes"
+      ],
+      "reference": "Lo que buscas: separación frontend/backend, contrato de API claro, config fuera del código, ambientes separados, calidad desde el inicio. Un junior dice 'haría un index.html y un app.py'.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 1
+    },
+    {
+      "id": "fs-q02",
+      "type": "open",
+      "concept": "2. Vue.js: componentes y reactividad",
+      "conceptDetail": "props/emits, Composition API, ref/reactive/computed",
+      "prompt": "¿Cómo manejas la comunicación y el estado entre componentes en Vue 3? ¿Qué entiendes por reactividad?",
+      "expectedAnswer": "Uso props para bajar datos y emits para subir eventos entre padre e hijo. Para estado compartido entre componentes no relacionados uso Pinia con stores por dominio. Entiendo la reactividad de Vue 3: ref/reactive crean valores reactivos rastreados por dependencia; computed deriva valores con cache; watch reacciona a cambios puntuales. Conozco cuándo NO usar un store (estado local efímero) y los problemas de perder reactividad al desestructurar un reactive (usar toRefs o ref).",
+      "probes": [
+        {
+          "when": "Si solo menciona props",
+          "question": "¿Y si dos componentes en ramas distintas del árbol necesitan el mismo dato?",
+          "expect": "Pinia/store, provide/inject como alternativa, no event bus ni prop drilling excesivo."
+        },
+        {
+          "when": "Si no diferencia ref de reactive",
+          "question": "¿Cuándo usarías ref y cuándo reactive?",
+          "expect": "ref para primitivos y reasignación completa; reactive para objetos; mencionar toRefs si desestructura."
+        }
+      ],
+      "redFlags": [
+        "Solo conoce Options API sin saber por qué existe Composition API",
+        "Usa un store global para TODO el estado local",
+        "No entiende qué pasa al desestructurar un reactive",
+        "Nunca usó computed ni watch"
+      ],
+      "reference": "ref/reactive/computed/watch = núcleo de Vue 3. Pinia = store oficial. props down / events up = patrón base. Busca: criterio de cuándo usar cada herramienta, no solo sintaxis.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 2
+    },
+    {
+      "id": "fs-q03",
+      "type": "open",
+      "concept": "3. JavaScript/TypeScript moderno",
+      "conceptDetail": "tipado, async, módulos, errores comunes",
+      "prompt": "¿Usas TypeScript? ¿Qué problemas te ha resuelto y qué características del lenguaje usas a diario?",
+      "expectedAnswer": "Sí, en proyectos con más de un desarrollador el tipado evita errores de contrato antes de llegar a producción. Uso interfaces/type para contratos de API, generics para funciones/componentes reutilizables, union types para estados, y utilidades como Partial/Pick/Record. En async manejo async/await con try/catch y Promise.all para paralelismo. También entiendo los clásicos: closure, hoisting, event loop y por qué 'this' cambia según el contexto.",
+      "probes": [
+        {
+          "when": "Si no sabe de tipado",
+          "question": "¿Cómo te aseguras de que la respuesta de una API tenga la forma que esperas?",
+          "expect": "Interfaces/types compartidos, validación en runtime con zod o similar, manejo de respuestas inesperadas."
+        },
+        {
+          "when": "Si menciona async sin profundidad",
+          "question": "¿Qué diferencia hay entre await secuencial y Promise.all?",
+          "expect": "Secuencial espera cada uno (más lento); Promise.all paraleliza pero falla completo si uno falla; allSettled para resultados parciales."
+        }
+      ],
+      "redFlags": [
+        "'TypeScript es solo para proyectos grandes' sin haberlo usado",
+        "Usa any en todo",
+        "No sabe qué es el event loop",
+        "Callbacks anidados sin conocer async/await"
+      ],
+      "reference": "Lo que buscas: tipado real aplicado (no 'any' en todo), async bien manejado, fundamentos JS sólidos. Vue 3 + Vite funciona excelente con TS.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 3
+    },
+    {
+      "id": "fs-q04",
+      "type": "open",
+      "concept": "4. Python para backend",
+      "conceptDetail": "FastAPI/Flask, typing, Pydantic, estructura",
+      "prompt": "¿Cómo construyes un backend en Python para producción? ¿Qué framework y por qué?",
+      "expectedAnswer": "Uso FastAPI por su tipado nativo con Pydantic (validación automática de request/response), documentación OpenAPI gratis y performance comparable a Node/Go. Estructuro por dominios: routers → servicios → modelos/repositorios. Manejo errores con excepciones de dominio mapeadas a HTTP, logging estructurado, y dependency injection para sesiones de BD y config. Para producción: uvicorn/gunicorn, health checks, CORS explícito y rate limiting si aplica.",
+      "probes": [
+        {
+          "when": "Si menciona Flask o Django",
+          "question": "¿Cuándo preferirías FastAPI sobre Flask/Django?",
+          "expect": "FastAPI para APIs REST modernas (tipado, async, OpenAPI); Django si necesitas admin/ORM/baterías incluidas; Flask para algo mínimo."
+        },
+        {
+          "when": "Si no habla de validación",
+          "question": "¿Dónde validas los datos que llegan a tu API?",
+          "expect": "En el borde del sistema: schemas Pydantic en el request, no confiar en el cliente."
+        }
+      ],
+      "redFlags": [
+        "Solo ha hecho scripts, nunca una API real",
+        "Valida solo en el frontend",
+        "No conoce Pydantic ni type hints",
+        "Un solo archivo con todas las rutas"
+      ],
+      "reference": "FastAPI = el estándar actual para APIs en Python (Pydantic + Starlette). Lo que buscas: validación en el borde, estructura por dominio, errores consistentes.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 4
+    },
+    {
+      "id": "fs-q05",
+      "type": "open",
+      "concept": "5. Diseño de APIs REST",
+      "conceptDetail": "versionado, errores, paginación, idempotencia",
+      "prompt": "¿Qué consideraciones tomas al diseñar una API REST que otros equipos van a consumir?",
+      "expectedAnswer": "Diseño recursos con nombres sustantivos y verbos HTTP correctos (GET lee, POST crea, PUT reemplaza, PATCH actualiza parcial, DELETE borra). Versiono con /v1 para no romper consumidores. Errores consistentes con códigos HTTP correctos y body de error estructurado. Paginación con cursor o offset + límite máximo. Idempotencia en POST sensibles (idempotency keys). Documentación OpenAPI actualizada y contratos estables: campos nuevos son agregados, nunca se renombran ni eliminan sin versión nueva.",
+      "probes": [
+        {
+          "when": "Si no habla de errores",
+          "question": "¿Cómo devuelves un error de validación vs un error de servidor?",
+          "expect": "4xx para errores del cliente (422 validación, 404 no existe, 401/403 auth), 5xx para fallos internos, body con code+message."
+        },
+        {
+          "when": "Si no habla de idempotencia",
+          "question": "¿Qué pasa si el cliente reintenta un POST de pago por timeout?",
+          "expect": "Idempotency key: el servidor reconoce el reintento y no duplica la operación."
+        }
+      ],
+      "redFlags": [
+        "Endpoints tipo /getUsers o /doSomething",
+        "Siempre devuelve 200 con error en el body",
+        "No conoce paginación",
+        "Cambia contratos sin avisar a consumidores"
+      ],
+      "reference": "Busca: semántica HTTP correcta, errores predecibles, compatibilidad hacia atrás, idempotencia en operaciones sensibles.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 5
+    },
+    {
+      "id": "fs-q06",
+      "type": "open",
+      "concept": "6. IA aplicada: LLMs, RAG y agentes",
+      "conceptDetail": "prompts, tools/function calling, orquestación",
+      "prompt": "¿Has integrado LLMs o construido agentes de IA en proyectos reales? Cuéntame cómo.",
+      "expectedAnswer": "Sí, construí herramientas internas con LLMs: llamadas a la API con prompts estructurados, salida forzada a JSON con function calling/tools, y un flujo RAG sobre documentación interna (embeddings + búsqueda vectorial + contexto en el prompt). Para agentes usé orquestación por pasos donde el modelo decide qué tool llamar, con límites de iteraciones y timeouts. Me importan los costos de tokens, la latencia, y el manejo de respuestas incorrectas (hallucinations) con validación de salida y fallbacks.",
+      "probes": [
+        {
+          "when": "Si solo hizo prompts sueltos",
+          "question": "¿Cómo garantizas que la salida del modelo sea parseable por tu código?",
+          "expect": "JSON mode / function calling / structured output con schema, validación con Pydantic, retry si falla."
+        },
+        {
+          "when": "Si menciona RAG",
+          "question": "¿Cómo recuperas el contexto relevante y qué problemas encontraste?",
+          "expect": "Embeddings + vector DB (FAISS, pgvector, Chroma), chunking, problemas de relevancia y tamaño de contexto."
+        },
+        {
+          "when": "Si menciona agentes",
+          "question": "¿Qué límites le pusiste al agente para que no se descontrole?",
+          "expect": "Máx. iteraciones, timeout, tools con permisos mínimos, validación de cada paso, costo por request acotado."
+        }
+      ],
+      "redFlags": [
+        "'Uso ChatGPT en el navegador' = no es integración",
+        "Confía ciegamente en la salida del modelo",
+        "No considera costos ni latencia",
+        "No sabe qué es function calling ni structured output"
+      ],
+      "reference": "El puesto pide 'integración de frameworks y herramientas de IA' y 'ecosistema de agentes'. Busca: experiencia real con APIs de LLM, RAG, tools, y consciencia de costos/limitaciones. LangChain/LangGraph o API directa, ambos válidos si sabe por qué.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 6
+    },
+    {
+      "id": "fs-q07",
+      "type": "open",
+      "concept": "7. Agentes de IA en producción",
+      "conceptDetail": "autonomía, observabilidad, evaluación, ajuste",
+      "prompt": "Imagina que tienes un agente de IA ya desplegado que 'a veces responde mal'. ¿Cómo lo evaluarías y mejorarías?",
+      "expectedAnswer": "Primero mediría: registraría cada interacción (prompt, contexto, tool calls, respuesta, latencia, costo) para tener observabilidad. Armaría un dataset de casos reales buenos y malos como baseline de evaluación. Iteraría sobre prompts, contexto recuperado y tools midiendo contra ese baseline, no a ojo. Agregaría guardrails: validación de salida, restricción de tools por dominio, fallback a humano cuando la confianza es baja. Para 'afinar y optimizar' también evaluaría reducir tokens de contexto, cachear respuestas frecuentes y elegir el modelo más barato que cumpla la calidad mínima.",
+      "probes": [
+        {
+          "when": "Si dice 'mejorar el prompt' sin medir",
+          "question": "¿Cómo sabrías que tu cambio realmente mejoró y no rompió otros casos?",
+          "expect": "Dataset de evaluación, métricas (exactitud, formato válido, costo, latencia), comparación antes/después."
+        },
+        {
+          "when": "Si no habla de observabilidad",
+          "question": "¿Cómo depuras qué hizo el agente en una sesión concreta?",
+          "expect": "Trazas de cada paso/tool call, logging estructurado, replay de la conversación."
+        }
+      ],
+      "redFlags": [
+        "'Cambiaría el prompt a ver qué pasa' sin evaluación",
+        "No registra nada de lo que hace el agente",
+        "No le pone límites de costo/iteraciones",
+        "Piensa que el LLM es determinista"
+      ],
+      "reference": "El equipo ya tiene 3 agentes y busca 'ajuste, afinamiento y optimización'. Esta es la pregunta más alineada al trabajo real. Busca: eval basada en datos, observabilidad, guardrails, optimización de costo.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 7
+    },
+    {
+      "id": "fs-q08",
+      "type": "open",
+      "concept": "8. Integración frontend-backend",
+      "conceptDetail": "auth, CORS, estados asíncronos, manejo de errores",
+      "prompt": "¿Cómo manejas en el frontend las llamadas a APIs: autenticación, errores, loading y estados vacíos?",
+      "expectedAnswer": "Centralizo las llamadas en una capa de servicios (fetch/axios con interceptor para el token) en vez de llamar APIs desde cada componente. Autenticación con token (JWT o cookie httpOnly), refresh automático y redirección a login en 401. Cada llamada maneja tres estados explícitos: loading, error con mensaje útil, y vacío. Para datos compartidos uso stores; no bloqueo la UI completa si solo una sección carga. Reintentos con backoff para errores de red, cancelación de requests obsoletos (AbortController) y nunca mostrar errores técnicos crudos al usuario.",
+      "probes": [
+        {
+          "when": "Si no menciona auth",
+          "question": "¿Cómo adjuntas el token a cada request y qué haces cuando expira?",
+          "expect": "Interceptor/wrapper centralizado, refresh token o re-login, no repetir código en cada llamada."
+        },
+        {
+          "when": "Si no habla de estados",
+          "question": "¿Qué ve el usuario mientras carga o cuando falla la API?",
+          "expect": "Skeletons/spinners por sección, mensaje de error accionable, estado vacío diseñado."
+        }
+      ],
+      "redFlags": [
+        "fetch() suelto en cada componente",
+        "Token en localStorage sin pensar en seguridad",
+        "Pantalla en blanco o 'undefined' cuando la API falla",
+        "No conoce CORS ni por qué existe"
+      ],
+      "reference": "La solución es para usuarios internos técnicos, pero igual necesita UX básica: estados de carga, errores claros, auth centralizada. Busca: capa de servicios, no llamadas dispersas.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 8
+    },
+    {
+      "id": "fs-q09",
+      "type": "open",
+      "concept": "9. SQL y modelado de datos",
+      "conceptDetail": "queries, índices, ORM vs SQL",
+      "prompt": "¿Cómo modelarías las tablas para una app de tickets interna y qué consideras al escribir queries?",
+      "expectedAnswer": "Identificaría entidades y relaciones (tickets, usuarios, comentarios, estados como catálogo) con claves y constraints. Normalizaría lo razonable (hasta 3NF) y desnormalizaría solo por lectura justificada. En queries: índices en columnas de búsqueda/join, evitar N+1 (eager loading o joins), paginar, y revisar planes de ejecución cuando algo va lento. Uso ORM para CRUD y SQL directo para reportes complejos o cuando el ORM genera queries malos.",
+      "probes": [
+        {
+          "when": "Si nunca pensó en performance",
+          "question": "Una lista de tickets tarda 30 segundos, ¿qué revisarías primero?",
+          "expect": "Plan de ejecución, índices faltantes, N+1 del ORM, paginación, columnas innecesarias en SELECT."
+        },
+        {
+          "when": "Si solo conoce ORM",
+          "question": "¿Cuándo escribirías SQL directo en vez del ORM?",
+          "expect": "Reportes/agregaciones complejas, queries con buen plan ya probado, bulk operations."
+        }
+      ],
+      "redFlags": [
+        "Solo ha usado herramientas visuales, nunca escribió SQL",
+        "No sabe qué es un índice",
+        "N+1 no le suena",
+        "SELECT * en todo"
+      ],
+      "reference": "Aunque el foco es fullstack + agentes, la solución se integra con 'una solución de datos'. SQL sólido es base: modelado, índices, N+1, cuándo ORM vs SQL.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 9
+    },
+    {
+      "id": "fs-q10",
+      "type": "open",
+      "concept": "10. Datos más allá de CRUD (deseable)",
+      "conceptDetail": "pandas/pipelines, formatos, calidad de datos",
+      "prompt": "¿Has trabajado con datos más allá del CRUD de una app? Por ejemplo, transformaciones con pandas, formatos como Parquet o pipelines de datos.",
+      "expectedAnswer": "Sí, he procesado datasets con pandas/polars: limpieza, joins entre fuentes, agregaciones y export a formatos columnar como Parquet cuando el volumen lo justifica. Entiendo que Parquet comprime mejor que CSV y permite leer columnas selectivas, ideal para analítica. Si tuve que mover datos recurrentemente, lo organicé como un pipeline idempotente con validaciones de calidad (nulos, rangos, duplicados) y logging, no un script manual.",
+      "probes": [
+        {
+          "when": "Si solo usó CSV",
+          "question": "¿Qué ventajas tiene Parquet frente a CSV para datos grandes?",
+          "expect": "Columnar, comprimido, tipado, lectura selectiva de columnas, metadata de esquema."
+        },
+        {
+          "when": "Si no habla de calidad",
+          "question": "¿Cómo te aseguras de que los datos procesados son correctos?",
+          "expect": "Validaciones de esquema, conteos, rangos, duplicados, reconciliación fuente/destino."
+        }
+      ],
+      "redFlags": [
+        "Nunca tocó datos fuera de la BD de la app",
+        "No sabe qué es Parquet ni para qué sirve",
+        "Procesa en Excel manualmente",
+        "No valida nada de lo que transforma"
+      ],
+      "reference": "Data es DESEABLE aquí, no core. Busca: no tenerle miedo a los datos, entender formatos básicos (Parquet, JSON, Avro) y mentalidad de pipeline + calidad. El ecosistema de agentes consume datos.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 10
+    },
+    {
+      "id": "fs-q11",
+      "type": "open",
+      "concept": "11. Testing frontend y backend",
+      "conceptDetail": "unit, integración, mocks, qué testear",
+      "prompt": "¿Cómo testeas una aplicación fullstack? ¿Qué testeas y qué no?",
+      "expectedAnswer": "En el backend: tests unitarios de la lógica de negocio (funciones puras), tests de integración de endpoints con BD de prueba, mocks para servicios externos. En el frontend: tests unitarios de composables/utils con Vitest, tests de componentes para interacciones clave, y e2e (Playwright) solo para flujos críticos como login o el flujo principal. No persigo 100% de cobertura: testeo lógica con reglas de negocio, edge cases y regresiones; no getters triviales ni código de framework.",
+      "probes": [
+        {
+          "when": "Si solo testea 'lo fácil'",
+          "question": "¿Cómo testearías una función que llama a una API externa de IA?",
+          "expect": "Mock/stub de la API, casos de éxito/error/timeout, validar el manejo no la API misma."
+        },
+        {
+          "when": "Si no conoce e2e",
+          "question": "¿Cómo detectas que el flujo completo usuario→backend→BD funciona?",
+          "expect": "Tests e2e o de integración en CI, aunque sean pocos pero críticos."
+        }
+      ],
+      "redFlags": [
+        "Nunca escribió un test",
+        "'El QA lo prueba'",
+        "Tests que solo verifican que el código corre, sin asserts",
+        "Cobertura como objetivo en sí mismo"
+      ],
+      "reference": "Busca: pirámide razonable, mocks donde corresponde, e2e para flujos críticos. El equipo trabaja con Code Review y Testing como conocimiento base.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 11
+    },
+    {
+      "id": "fs-q12",
+      "type": "open",
+      "concept": "12. Despliegue, Docker y CI/CD",
+      "conceptDetail": "contenedores, ambientes, secretos, rollback",
+      "prompt": "¿Cómo llevas una app fullstack a producción? ¿Has usado Docker y pipelines de CI/CD?",
+      "expectedAnswer": "Contenedorizo el backend (y el frontend si va por nginx/Docker) con imágenes reproducibles y multi-stage builds livianas. CI corre lint + tests en cada PR; CD despliega a dev/qa automático y prod con aprobación. Secretos por variables de entorno del orquestador o secret manager, nunca en la imagen ni en git. Health checks para que el deploy falle rápido, y rollback a la imagen anterior. Separo config de código para promover la misma imagen entre ambientes.",
+      "probes": [
+        {
+          "when": "Si no usó Docker",
+          "question": "¿Cómo garantizas que 'funciona en mi máquina' también funcione en el servidor?",
+          "expect": "Contenedores, lockfiles, versiones fijadas, ambientes reproducibles."
+        },
+        {
+          "when": "Si no habla de rollback",
+          "question": "El último deploy rompió producción, ¿qué haces?",
+          "expect": "Rollback a versión anterior estable, luego investigar; no hotfix a ciegas bajo presión."
+        }
+      ],
+      "redFlags": [
+        "Deploy = copiar archivos por FTP/manual",
+        "Secretos en el repo",
+        "Sin tests en CI",
+        "No sabe qué es un health check"
+      ],
+      "reference": "Herramientas del equipo: Jenkins, Bitbucket, Git. Busca: pipeline real (test→build→deploy), secretos bien manejados, rollback. GitHub Actions/GitLab CI/Jenkins, cualquiera sirve.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 12
+    },
+    {
+      "id": "fs-q13",
+      "type": "open",
+      "concept": "13. Seguridad básica web",
+      "conceptDetail": "XSS, inyección SQL, auth, secretos",
+      "prompt": "¿Qué riesgos de seguridad tienes en cuenta al construir una app web con backend propio?",
+      "expectedAnswer": "Inyección SQL: siempre queries parametrizadas u ORM, nunca concatenar input. XSS: no usar v-html con datos del usuario, escapar salida, sanitizar si hay HTML. CSRF: tokens o SameSite cookies si hay sesión por cookie. Auth: contraseñas hasheadas (bcrypt/argon2), tokens con expiración, nunca JWT con datos sensibles. Validación de todo input en el backend aunque el frontend valide. Secretos en gestores, CORS restringido a orígenes conocidos, y dependencias auditadas (npm audit, pip-audit).",
+      "probes": [
+        {
+          "when": "Si no menciona inyección",
+          "question": "¿Por qué es peligroso armar un SQL concatenando strings del usuario?",
+          "expect": "SQL injection: el usuario puede ejecutar SQL arbitrario; solución: parámetros/ORM."
+        },
+        {
+          "when": "Si no menciona XSS",
+          "question": "¿Qué pasa si muestras HTML que escribió un usuario sin sanitizar?",
+          "expect": "XSS: scripts maliciosos corren en el navegador de otros usuarios."
+        }
+      ],
+      "redFlags": [
+        "'La seguridad la ve el equipo de infra'",
+        "Guarda contraseñas en texto plano o MD5",
+        "Concatena input en queries",
+        "Pone el JWT en localStorage y lo envía por URL"
+      ],
+      "reference": "Usuarios internos ≠ sin seguridad. Busca: OWASP básico aplicado (inyección, XSS, auth, secretos). No necesita ser experto, sí consciente.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 13
+    },
+    {
+      "id": "fs-q14",
+      "type": "open",
+      "concept": "14. POO y patrones en código real",
+      "conceptDetail": "SOLID aplicado, composición, cuándo usar clases",
+      "prompt": "¿Cómo aplicas principios de diseño (SOLID, patrones) en código fullstack del día a día? Dame un ejemplo real.",
+      "expectedAnswer": "Aplico responsabilidad única separando la capa de API de la lógica de negocio y del acceso a datos, así puedo testear cada capa sola. Prefiero composición: inyecto dependencias (repositorios, clientes externos) para mockear en tests. Un ejemplo: para integrar varios proveedores de LLM usé una interfaz común (Strategy) con una Factory que instancia el proveedor según config — cambiar de proveedor fue tocar un string, no el código. Evito herencia profunda y clases Dios.",
+      "probes": [
+        {
+          "when": "Si da teoría sin ejemplo",
+          "question": "¿Cuál principio SOLID ves más violado en el código que heredaste?",
+          "expect": "SRP u OCP con un ejemplo concreto de código real, no definiciones de libro."
+        },
+        {
+          "when": "Si no habla de inyección",
+          "question": "¿Cómo haces testeable una clase que depende de una API externa?",
+          "expect": "Inyección de dependencias / interfaces para sustituir por mocks."
+        }
+      ],
+      "redFlags": [
+        "Recita SOLID sin poder dar un ejemplo",
+        "Clases de 1000 líneas 'Service'",
+        "Herencia de 4 niveles",
+        "No sabe diferenciar composición de herencia"
+      ],
+      "reference": "Igual que en data: busca principios aplicados, no teoría. Un mid sabe los nombres; un senior cuenta cuándo y por qué los aplicó.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 14
+    },
+    {
+      "id": "fs-q15",
+      "type": "open",
+      "concept": "15. Optimización frontend",
+      "conceptDetail": "bundle, rendering, lazy loading, performance",
+      "prompt": "Cuéntame un caso donde mejoraste el performance de una aplicación frontend o web.",
+      "expectedAnswer": "En una app que cargaba lento, medí primero: el bundle pesaba demasiado por una librería importada completa. Apliqué code splitting con rutas lazy, import solo de lo usado, y virtualización de una lista larga. También memoicé un computed costoso y evité renders innecesarios con keys correctas en v-for. El resultado fue bajar el tiempo de carga inicial y que el scroll dejara de trabarse. Siempre mido antes y después (Lighthouse, Network tab, bundle analyzer) para justificar el cambio.",
+      "probes": [
+        {
+          "when": "Si 'le agregó más recursos' sin analizar",
+          "question": "¿Cómo encontraste qué era lo lento?",
+          "expect": "DevTools (Network, Performance), bundle analyzer, medición antes de optimizar."
+        },
+        {
+          "when": "Si no conoce lazy loading",
+          "question": "¿Qué harías si el bundle inicial pesa 2MB?",
+          "expect": "Code splitting por ruta, imports dinámicos, revisar dependencias pesadas, tree shaking."
+        }
+      ],
+      "redFlags": [
+        "Optimiza sin medir",
+        "No conoce DevTools ni bundle analyzer",
+        "Culpa al navegador del usuario",
+        "Nunca pensó en tamaño de bundle"
+      ],
+      "reference": "Para herramientas internas el perf importa menos que para un e-commerce, pero un fullstack debe saber diagnosticar: medir → causa → fix → verificar.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 15
+    },
+    {
+      "id": "fs-q16",
+      "type": "open",
+      "concept": "16. Debugging de problemas en producción",
+      "conceptDetail": "troubleshooting end-to-end, logs, reproducción",
+      "prompt": "Un usuario interno reporta 'la app no carga los datos, sale error' pero a ti te funciona. ¿Cómo lo investigas?",
+      "expectedAnswer": "Primero reproduzco con la mayor información posible: qué usuario, qué hora, qué navegador, captura del error. Reviso logs del backend en esa ventana (correlacionando por usuario/request id), reviso la consola del navegador del usuario si puedo o le pido el error exacto y el request que falló. Hipótesis típicas: permisos del rol, dato específico que rompe el parseo, CORS en un nuevo dominio, timeout por volumen. Agrego logging donde falte para no adivinar, corrijo la causa raíz y si fue opaco, mejoro el mensaje de error o la telemetría.",
+      "probes": [
+        {
+          "when": "Si dice 'le pido que reinicie'",
+          "question": "¿Qué información mínima le pedirías al usuario?",
+          "expect": "Error exacto, hora, usuario, pasos para reproducir, captura, navegador."
+        },
+        {
+          "when": "Si no habla de logs",
+          "question": "¿Cómo correlacionas el error del usuario con lo que pasó en el backend?",
+          "expect": "Request ID/correlation ID, timestamps, logging estructurado."
+        }
+      ],
+      "redFlags": [
+        "'A mí me funciona' y cierra el ticket",
+        "No tiene forma de ver logs",
+        "Debuggea solo con console.log en su máquina",
+        "Culpa al usuario sin investigar"
+      ],
+      "reference": "La solución es para usuarios internos: habrá soporte continuo. Busca método: reproducir → datos (logs, request) → hipótesis → fix → prevención.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 16
+    },
+    {
+      "id": "fs-q17",
+      "type": "open",
+      "concept": "17. Aprendizaje y adaptabilidad tecnológica",
+      "conceptDetail": "stack puede cambiar (deseable hoy, otro mañana)",
+      "prompt": "El stack del equipo puede cambiar (hoy Vue, mañana quizá React; hoy un framework de IA, mañana otro). ¿Cómo te adaptas a esos cambios?",
+      "expectedAnswer": "Me adapto bien porque me apoyo en fundamentos: componentes, estado, reactividad, async, arquitectura — esos conceptos existen en Vue, React y Angular con distinta sintaxis. Lo he vivido migrando entre frameworks: el modelo mental transfiere y solo cambia la API. Lo que sí hago es evaluar antes de adoptar: qué problema resuelve la nueva herramienta, madurez, comunidad y costo de migración, para no cambiar por moda.",
+      "probes": [
+        {
+          "when": "Si dice que le cuesta cambiar",
+          "question": "Dame un ejemplo donde tuviste que aprender una tecnología nueva rápido.",
+          "expect": "Historia real: qué aprendió, plazo, cómo lo aplicó, resultado."
+        },
+        {
+          "when": "Si acepta todo cambio sin criterio",
+          "question": "¿Cuándo dirías que NO a cambiar de tecnología?",
+          "expect": "Costo de migración alto vs beneficio, herramienta madura funcionando, riesgo sin ganancia."
+        }
+      ],
+      "redFlags": [
+        "'Solo trabajo con X framework'",
+        "Cambia por moda sin evaluar",
+        "Solo conoce UNA herramienta por capa",
+        "No aprendió nada nuevo en años"
+      ],
+      "reference": "La base del puesto dice que Vue es 'deseable, puede cambiar a futuro'. Busca lo mismo que en la guía de data: separa fundamentos de sintaxis, aprende rápido, pero con criterio.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 17
+    },
+    {
+      "id": "fs-q18",
+      "type": "open",
+      "concept": "18. Decisión técnica con impacto + trabajo con stakeholders",
+      "conceptDetail": "ownership, influencia sin autoridad, resolución de conflictos",
+      "prompt": "Cuéntame la decisión técnica de la que estás más orgulloso y, por otro lado, una situación difícil con un stakeholder o compañero y cómo la resolviste.",
+      "expectedAnswer": "Sobre la decisión: espero una historia con trade-offs evaluados e impacto medible — por ejemplo, proponer un refactor o una arquitectura nueva con datos de por qué valía la pena, convencer al equipo con argumentos técnicos (no imposición) y medir el resultado (bugs reducidos, velocidad, adopción). Sobre el conflicto: una situación real donde escuchó la necesidad del otro, separó la urgencia del alcance, propuso una salida (scope reducido, priorización compartida) y quedó una relación de trabajo mejor, sin victimizarse ni culpar a todos.",
+      "probes": [
+        {
+          "when": "Si la decisión no tuvo impacto medible",
+          "question": "¿Qué cambió concretamente gracias a esa decisión?",
+          "expect": "Métricas o resultados tangibles: tiempo, bugs, adopción, costos."
+        },
+        {
+          "when": "Si en el conflicto él 'siempre tuvo razón'",
+          "question": "¿Qué hiciste tú concretamente para destrabarlo y qué aprendiste?",
+          "expect": "Acción propia, escucha activa, aprendizaje real — no 'ellos estaban mal'."
+        }
+      ],
+      "redFlags": [
+        "Decisión sin impacto ('usé la librería que me gustaba')",
+        "En el conflicto culpa a todos los demás",
+        "'Nunca tuve problemas con nadie' (no creíble)",
+        "Impone sin convencer o cede sin argumentar"
+      ],
+      "reference": "Combina las dos preguntas de feedback de la guía original. Evalúa criterio técnico + ownership + madurez. Junior: 'usé X'. Senior: 'decidí X, lo defendí con datos y medí el impacto'.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 18
+    }
+  ]
+}

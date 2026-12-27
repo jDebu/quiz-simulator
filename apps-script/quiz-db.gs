@@ -276,7 +276,7 @@ function canSee_(user, quizId) {
 
 function summary_(q) {
   return {
-    id: q.id, title: q.title, entity: q.entity, timeLimitMinutes: q.timeLimitMinutes,
+    id: q.id, title: q.title, entity: q.entity, mode: q.mode || 'exam', timeLimitMinutes: q.timeLimitMinutes,
     questionsPerExam: q.questionsPerExam, pointsPerQuestion: q.pointsPerQuestion, passingScore: q.passingScore,
     published: !!q.published, questionCount: q.questions.length, version: q.version, updatedAt: q.updatedAt,
   }
@@ -299,7 +299,7 @@ function writeIndex_(list) {
 
 function listPublic_() {
   return readIndex_().filter(function (s) { return s.published }).map(function (s) {
-    return { id: s.id, title: s.title, entity: s.entity, timeLimitMinutes: s.timeLimitMinutes, questionsPerExam: s.questionsPerExam,
+    return { id: s.id, title: s.title, entity: s.entity, mode: s.mode || 'exam', timeLimitMinutes: s.timeLimitMinutes, questionsPerExam: s.questionsPerExam,
              pointsPerQuestion: s.pointsPerQuestion, passingScore: s.passingScore, published: true }
   })
 }
@@ -329,16 +329,23 @@ function cleanQuiz_(q) {
   if (!CFG.ID_RE.test(id)) throw new Error('Id de quiz inválido')
   const title = str_(q.title, 150)
   if (!title) throw new Error('El título es obligatorio')
+  const mode = q.mode === 'interview' ? 'interview' : 'exam'
   const out = {
-    id: id, title: title, entity: str_(q.entity, 200),
-    timeLimitMinutes: int_(q.timeLimitMinutes, 1, 240, 'Tiempo'),
+    id: id, title: title, entity: str_(q.entity, 200), mode: mode,
+    timeLimitMinutes: int_(q.timeLimitMinutes, 1, 480, 'Tiempo'),
     questionsPerExam: int_(q.questionsPerExam, 1, 500, 'Preguntas por examen'),
     pointsPerQuestion: int_(q.pointsPerQuestion, 1, 100, 'Puntos por pregunta'),
-    passingScore: int_(q.passingScore, 1, 100000, 'Puntaje mínimo'),
+    passingScore: int_(q.passingScore, mode === 'interview' ? 0 : 1, 100000, 'Puntaje mínimo'),
     published: !!q.published,
     questions: [],
   }
-  if (out.passingScore > out.questionsPerExam * out.pointsPerQuestion) throw new Error('El mínimo supera el puntaje máximo')
+  // Modo interview: segundos por pregunta (opcional; el timer por pregunta corre en el cliente)
+  const tps = q.timePerQuestionSeconds == null || q.timePerQuestionSeconds === '' ? null : Math.floor(Number(q.timePerQuestionSeconds))
+  if (tps !== null) {
+    if (!(tps >= 15 && tps <= 3600)) throw new Error('Segundos por pregunta: debe estar entre 15 y 3600')
+    out.timePerQuestionSeconds = tps
+  }
+  if (mode === 'exam' && out.passingScore > out.questionsPerExam * out.pointsPerQuestion) throw new Error('El mínimo supera el puntaje máximo')
   const src = Array.isArray(q.questions) ? q.questions : []
   if (src.length > CFG.MAX_QUESTIONS) throw new Error('Máximo ' + CFG.MAX_QUESTIONS + ' preguntas por quiz')
   const seenQ = {}
@@ -350,6 +357,32 @@ function cleanQuiz_(q) {
     seenQ[qid] = 1
     const prompt = str_(x && x.prompt, 2000)
     if (!prompt) throw new Error(n + 'enunciado vacío')
+    const qtype = x && x.type === 'open' ? 'open' : 'mcq'
+    let fp = x.fixedPosition == null || x.fixedPosition === '' ? null : Math.floor(Number(x.fixedPosition))
+    if (fp !== null && !(fp >= 1 && fp <= out.questionsPerExam)) throw new Error(n + 'posición fuera del rango del examen')
+    if (fp !== null) { if (seenPos[fp]) throw new Error(n + 'la posición ' + fp + ' ya está ocupada'); seenPos[fp] = 1 }
+    const pinned = !!x.isPinned || fp !== null
+
+    if (qtype === 'open') {
+      // Pregunta abierta: sin opciones, con guía de evaluación para el entrevistador
+      const cq = {
+        id: qid, type: 'open', prompt: prompt,
+        concept: str_(x.concept, 200), conceptDetail: str_(x.conceptDetail, 300),
+        expectedAnswer: str_(x.expectedAnswer, 4000),
+        isPinned: pinned, fixedPosition: fp, options: [],
+        explanation: str_(x.explanation, 2000), reference: str_(x.reference, 4000),
+      }
+      if (Array.isArray(x.probes)) {
+        cq.probes = x.probes.slice(0, 5).map(function (p) {
+          return { when: str_(p && p.when, 500), question: str_(p && p.question, 500), expect: str_(p && p.expect, 1000) }
+        }).filter(function (p) { return p.question })
+      }
+      if (Array.isArray(x.redFlags)) cq.redFlags = x.redFlags.slice(0, 15).map(function (f) { return str_(f, 500) }).filter(Boolean)
+      if (Array.isArray(x.goodSigns)) cq.goodSigns = x.goodSigns.slice(0, 15).map(function (f) { return str_(f, 500) }).filter(Boolean)
+      out.questions.push(cq)
+      return
+    }
+
     const rawOpts = x && Array.isArray(x.options) ? x.options : []
     if (rawOpts.length < 2 || rawOpts.length > CFG.MAX_OPTIONS) throw new Error(n + 'debe tener de 2 a ' + CFG.MAX_OPTIONS + ' opciones')
     const seenO = {}
@@ -362,10 +395,7 @@ function cleanQuiz_(q) {
       return { id: oid, label: label, isCorrect: !!(o && o.isCorrect) }
     })
     if (options.filter(function (o) { return o.isCorrect }).length !== 1) throw new Error(n + 'debe tener exactamente 1 opción correcta')
-    let fp = x.fixedPosition == null || x.fixedPosition === '' ? null : Math.floor(Number(x.fixedPosition))
-    if (fp !== null && !(fp >= 1 && fp <= out.questionsPerExam)) throw new Error(n + 'posición fuera del rango del examen')
-    if (fp !== null) { if (seenPos[fp]) throw new Error(n + 'la posición ' + fp + ' ya está ocupada'); seenPos[fp] = 1 }
-    out.questions.push({ id: qid, prompt: prompt, explanation: str_(x.explanation, 2000), isPinned: !!x.isPinned || fp !== null, fixedPosition: fp, options: options })
+    out.questions.push({ id: qid, prompt: prompt, explanation: str_(x.explanation, 2000), isPinned: pinned, fixedPosition: fp, options: options })
   })
   return out
 }
@@ -440,14 +470,17 @@ function draw_(quiz) {
   return slots.filter(Boolean)
 }
 
+/** Lo que ve el postulante: NUNCA la clave ni la guía de evaluación. */
 function safeQuestions_(doc) {
   return doc.snapshot.map(function (q) {
+    if (q.type === 'open') return { id: q.id, type: 'open', prompt: q.prompt, concept: q.concept, options: [] }
     return { id: q.id, prompt: q.prompt, options: q.options.map(function (o) { return { id: o.id, label: o.label } }) }
   })
 }
 
 function metaOf_(doc) {
-  return { id: doc.quizId, title: doc.quizTitle, timeLimitMinutes: doc.timeLimitMinutes, questionsPerExam: doc.snapshot.length,
+  return { id: doc.quizId, title: doc.quizTitle, mode: doc.mode || 'exam', timeLimitMinutes: doc.timeLimitMinutes,
+           timePerQuestionSeconds: doc.timePerQuestionSeconds || null, questionsPerExam: doc.snapshot.length,
            pointsPerQuestion: doc.pointsPerQuestion, passingScore: doc.passingScore }
 }
 
@@ -476,9 +509,14 @@ function startExam_(b) {
   const drawn = draw_(quiz)
   if (!drawn.length) throw new Error('El quiz no tiene preguntas')
   const now = Date.now()
+  // Entrevista: el plazo total es preguntas × segundos por pregunta (con colchón de 5 min)
+  const totalMs = quiz.mode === 'interview' && quiz.timePerQuestionSeconds
+    ? drawn.length * quiz.timePerQuestionSeconds * 1000 + 5 * 60000
+    : quiz.timeLimitMinutes * 60000
   const doc = {
     code: genCode_(), quizId: quiz.id, quizTitle: quiz.title, name: name, status: 'in_progress',
-    startedAt: new Date(now).toISOString(), expiresAt: new Date(now + quiz.timeLimitMinutes * 60000).toISOString(),
+    mode: quiz.mode || 'exam', timePerQuestionSeconds: quiz.timePerQuestionSeconds || null,
+    startedAt: new Date(now).toISOString(), expiresAt: new Date(now + totalMs).toISOString(),
     timeLimitMinutes: quiz.timeLimitMinutes, pointsPerQuestion: quiz.pointsPerQuestion, passingScore: quiz.passingScore,
     maxScore: quiz.questionsPerExam * quiz.pointsPerQuestion,
     snapshot: drawn, answers: {}, submittedAt: null, result: null,
@@ -508,7 +546,12 @@ function cleanAnswers_(doc, raw) {
   if (!raw || typeof raw !== 'object') return out
   doc.snapshot.forEach(function (q) {
     const v = raw[q.id]
-    if (v && q.options.some(function (o) { return o.id === v })) out[q.id] = v
+    if (q.type === 'open') {
+      // Respuesta de texto libre (escrita o dictada por voz)
+      if (typeof v === 'string' && v.trim()) out[q.id] = v.slice(0, 20000)
+    } else if (v && q.options.some(function (o) { return o.id === v })) {
+      out[q.id] = v
+    }
   })
   return out
 }
@@ -550,9 +593,17 @@ function finalize_(code, rawAnswers, reason) {
     if (rawAnswers && !late) doc.answers = cleanAnswers_(doc, rawAnswers)
     if (late) reason = 'time_expired'
 
-    let correct = 0, incorrect = 0, unanswered = 0
+    let correct = 0, incorrect = 0, unanswered = 0, answered = 0
     const detail = []
+    const interview = doc.mode === 'interview'
     doc.snapshot.forEach(function (q, i) {
+      if (q.type === 'open') {
+        // Sin calificación automática: el texto queda para revisión del entrevistador
+        const txt = typeof doc.answers[q.id] === 'string' ? doc.answers[q.id].trim() : ''
+        if (txt) answered++; else unanswered++
+        detail.push([doc.code, doc.name, doc.quizId, i + 1, q.id, q.prompt, txt, '', txt ? 'abierta' : 'sin responder'])
+        return
+      }
       const chosen = q.options.filter(function (o) { return o.id === doc.answers[q.id] })[0]
       const right = q.options.filter(function (o) { return o.isCorrect })[0]
       let res = 'sin responder'
@@ -563,8 +614,11 @@ function finalize_(code, rawAnswers, reason) {
     doc.status = 'submitted'
     doc.submittedAt = new Date(now).toISOString()
     doc.result = {
-      score: score, maxScore: doc.maxScore, passingScore: doc.passingScore, passed: score >= doc.passingScore,
-      correctCount: correct, incorrectCount: incorrect, unansweredCount: unanswered, submittedAt: now, reason: reason,
+      score: score, maxScore: doc.maxScore, passingScore: doc.passingScore,
+      passed: interview ? false : score >= doc.passingScore,
+      correctCount: correct, incorrectCount: incorrect, unansweredCount: unanswered,
+      answeredCount: interview ? answered : undefined,
+      mode: doc.mode || 'exam', submittedAt: now, reason: reason,
     }
     writeJson_(sub_('intentos'), doc.code + '.json', doc)
 
@@ -572,7 +626,7 @@ function finalize_(code, rawAnswers, reason) {
     const r = doc.result
     sheet_('Intentos', ATTEMPT_HEADERS).appendRow([
       doc.code, doc.startedAt, doc.submittedAt, doc.name, doc.quizId, doc.quizTitle, r.score, r.maxScore, r.passingScore,
-      r.passed ? 'SI' : 'NO', correct, incorrect, unanswered, reason, minutes,
+      interview ? 'PENDIENTE' : (r.passed ? 'SI' : 'NO'), correct, incorrect, unanswered, reason, minutes,
     ].map(safeCell_))
     if (detail.length) {
       const sh = sheet_('Detalle', DETAIL_HEADERS)

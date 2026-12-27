@@ -149,27 +149,40 @@ function validateQuizJson(raw: unknown): Quiz {
   if (!q || typeof q !== 'object') throw new Error('El archivo no es un objeto JSON')
   if (!q.title || typeof q.title !== 'string') throw new Error('Falta el título del quiz')
   if (!Array.isArray(q.questions)) throw new Error('Falta el arreglo "questions"')
+  const interview = q.mode === 'interview'
   for (const [i, x] of q.questions.entries()) {
     if (!x?.prompt) throw new Error(`Pregunta ${i + 1}: enunciado vacío`)
-    if (!Array.isArray(x?.options) || x.options.length < 2) throw new Error(`Pregunta ${i + 1}: mínimo 2 opciones`)
-    if (x.options.filter((o) => o?.isCorrect).length !== 1) throw new Error(`Pregunta ${i + 1}: debe tener exactamente 1 opción correcta`)
+    const open = x.type === 'open'
+    if (!open || !interview) {
+      if (!Array.isArray(x?.options) || x.options.length < 2) throw new Error(`Pregunta ${i + 1}: mínimo 2 opciones`)
+      if (x.options.filter((o) => o?.isCorrect).length !== 1) throw new Error(`Pregunta ${i + 1}: debe tener exactamente 1 opción correcta`)
+    }
   }
   return {
     id: typeof q.id === 'string' && q.id ? q.id : crypto.randomUUID(),
     title: q.title,
     entity: q.entity ?? '',
+    mode: interview ? 'interview' : 'exam',
+    timePerQuestionSeconds: q.timePerQuestionSeconds ?? undefined,
     timeLimitMinutes: q.timeLimitMinutes ?? 15,
     questionsPerExam: q.questionsPerExam ?? 10,
     pointsPerQuestion: q.pointsPerQuestion ?? 1,
-    passingScore: q.passingScore ?? 1,
+    passingScore: q.passingScore ?? (interview ? 0 : 1),
     published: false,
     questions: q.questions.map((x) => ({
       id: x.id ?? crypto.randomUUID(),
+      type: x.type === 'open' ? 'open' : 'mcq',
       prompt: x.prompt,
       explanation: x.explanation ?? '',
       isPinned: !!x.isPinned,
       fixedPosition: x.fixedPosition ?? null,
-      options: x.options.map((o) => ({ id: o.id ?? crypto.randomUUID(), label: String(o.label), isCorrect: !!o.isCorrect })),
+      options: (x.options ?? []).map((o) => ({ id: o.id ?? crypto.randomUUID(), label: String(o.label), isCorrect: !!o.isCorrect })),
+      // Guía de evaluación (preguntas abiertas)
+      ...(x.type === 'open' ? {
+        concept: x.concept ?? '', conceptDetail: x.conceptDetail ?? '',
+        expectedAnswer: x.expectedAnswer ?? '', reference: x.reference ?? '',
+        probes: x.probes ?? [], redFlags: x.redFlags ?? [], goodSigns: x.goodSigns ?? [],
+      } : {}),
     })),
   }
 }

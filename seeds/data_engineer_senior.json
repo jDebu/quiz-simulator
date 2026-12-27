@@ -1,0 +1,787 @@
+{
+  "id": "data-engineer-senior",
+  "title": "Entrevista Data Engineer Senior (deseable software)",
+  "entity": "Evaluación técnica",
+  "mode": "interview",
+  "timeLimitMinutes": 55,
+  "timePerQuestionSeconds": 150,
+  "questionsPerExam": 22,
+  "pointsPerQuestion": 1,
+  "passingScore": 0,
+  "published": false,
+  "questions": [
+    {
+      "id": "de-q01",
+      "type": "open",
+      "concept": "1. Construcción de proyectos de data desde cero",
+      "conceptDetail": "capacidad para definir clases, variables globales, módulos, etc.",
+      "prompt": "Si tuvieras que iniciar un proyecto de data desde cero, ¿cómo estructurarías el código y la solución?",
+      "expectedAnswer": "Primero separaría responsabilidades entre ingestión, transformación y serving. Mantendría configuración desacoplada usando variables de entorno o archivos de configuración (por ejemplo un config.yaml o .env). Evitaría lógica hardcodeada y estructuraría el proyecto en módulos reutilizables con carpetas como /ingestion, /transform, /config, /utils. También consideraría testing unitario, logging centralizado y manejo de errores desde el inicio, no al final.",
+      "probes": [
+        {
+          "when": "Si no habla de separación de responsabilidades",
+          "question": "¿Cómo separarías las responsabilidades dentro del proyecto?",
+          "expect": "Espera escuchar: ingestión, transformación y serving como capas separadas. Módulos distintos. No un script monolítico."
+        },
+        {
+          "when": "Si no habla de configuración",
+          "question": "¿Dónde manejarías secretos o variables de entorno?",
+          "expect": "Espera: variables de entorno, .env, Azure Key Vault, no credenciales hardcodeadas."
+        },
+        {
+          "when": "Si no habla de mantenibilidad",
+          "question": "¿Cómo evitarías que el proyecto se vuelva difícil de mantener con el tiempo?",
+          "expect": "Espera: logging, testing, módulos reutilizables, código limpio, CI."
+        }
+      ],
+      "redFlags": [
+        "'Haría un script por proceso'",
+        "Todo en un solo archivo",
+        "Variables hardcodeadas",
+        "No menciona logging ni errores"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nUn buen proyecto de data no es una carpeta de scripts. Tiene estructura: /ingestion, /transform, /config, /tests, /utils. La config va fuera del código. Los errores se loguean, no se ignoran. El código se puede mantener sin el autor original.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 1
+    },
+    {
+      "id": "de-q02",
+      "type": "open",
+      "concept": "2. Experiencia y/o conocimiento en creación de frameworks",
+      "conceptDetail": "y librerías internas reutilizables",
+      "prompt": "¿Has construido frameworks o librerías internas? ¿Cómo diseñaste su extensibilidad?",
+      "expectedAnswer": "Sí, construimos componentes reutilizables para ingestión y validaciones. Definimos clases base e interfaces para que distintos pipelines compartieran comportamiento común sin duplicar código. Dejamos puntos de extensión claros para agregar nuevos conectores o reglas de negocio sin tocar el núcleo. También usamos patrones como Factory para instanciar conectores según la fuente de datos.",
+      "probes": [
+        {
+          "when": "Si no habla de abstracción",
+          "question": "¿Cómo evitaban duplicar lógica entre pipelines?",
+          "expect": "Espera: clases base, interfaces, herencia controlada, composición."
+        },
+        {
+          "when": "Si no habla de extensibilidad",
+          "question": "¿Qué pasaba si mañana aparecía otro origen de datos?",
+          "expect": "Espera: puntos de extensión, no tocar código existente, Open/Closed."
+        },
+        {
+          "when": "Si menciona clases pero no patrones",
+          "question": "¿Aplicaron algún patrón como Factory o Facade para instanciar conectores?",
+          "expect": "Espera al menos reconocer el patrón y explicar para qué sirve en ese contexto."
+        }
+      ],
+      "redFlags": [
+        "Confunde framework con 'tengo scripts organizados'",
+        "'Copiábamos y pegábamos entre proyectos'",
+        "No piensa en extensibilidad futura",
+        "No conoce Factory, Facade, Strategy"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nFramework interno = librería propia que otros equipos/proyectos usan. Ejemplo: una clase base 'DataIngester' que todos los conectores heredan. Factory = quien decide qué clase instanciar según parámetro (ej: 'sql' → SQLConnector). Facade = interfaz simple sobre algo complejo. Lo importante: reutilización sin copiar código.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 2
+    },
+    {
+      "id": "de-q03",
+      "type": "open",
+      "concept": "3. Conocimiento avanzado de Python",
+      "conceptDetail": "typing, decoradores, context managers, async, etc.",
+      "prompt": "¿Qué características avanzadas de Python usas en producción?",
+      "expectedAnswer": "Uso tipado con typing para mejorar mantenibilidad y poder hacer análisis estático con mypy. Utilizo decoradores para logging, métricas y retry automático. Context managers (with statement) para manejar conexiones y recursos de forma segura sin olvidar cerrarlos. En procesos IO-bound uso async/await para concurrencia. También generators para procesar grandes volúmenes sin cargar todo en memoria.",
+      "probes": [
+        {
+          "when": "Si no habla de typing",
+          "question": "¿Usan type hints en sus proyectos?",
+          "expect": "Espera: sí los usa, entiende que mejoran mantenibilidad, idealmente menciona mypy."
+        },
+        {
+          "when": "Si no habla de decoradores",
+          "question": "¿Cómo evitan duplicar lógica de logging o retry en funciones?",
+          "expect": "Espera: decoradores como @retry, @log_execution, functools.wraps."
+        },
+        {
+          "when": "Si menciona async",
+          "question": "¿En qué casos usarías async y en cuáles no?",
+          "expect": "Espera: IO-bound sí (APIs, BD), CPU-bound no (mejor multiprocessing)."
+        }
+      ],
+      "redFlags": [
+        "Solo habla de pandas o scripting básico",
+        "No conoce type hints",
+        "No sabe qué es un context manager",
+        "Usa async sin entender cuándo aplica"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\ntyping → def process(data: list[dict]) -> pd.DataFrame\ndecorador → @retry(times=3) sobre una función\ncontext manager → with open_db_conn() as conn:\nasync → await fetch_api() sin bloquear hilo\ngenerator → yield row en vez de return lista completa\nPython avanzado ≠ saber pandas. Es ingeniería real.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 3
+    },
+    {
+      "id": "de-q04",
+      "type": "open",
+      "concept": "4. Conocimiento avanzado en POO",
+      "conceptDetail": "Clases, herencia, polimorfismo, composición, SOLID",
+      "prompt": "¿Cómo aplicas programación orientada a objetos en pipelines de datos?",
+      "expectedAnswer": "Intento desacoplar responsabilidades usando composición más que herencia. Por ejemplo, separo lectura, validación y persistencia en clases independientes con responsabilidad única. Aplico principios SOLID: S para una sola responsabilidad por clase, O para que sea extensible sin modificar, D para depender de abstracciones no implementaciones. Prefiero composición sobre herencia porque la herencia profunda genera acoplamiento difícil de mantener.",
+      "probes": [
+        {
+          "when": "Si menciona SOLID pero superficial",
+          "question": "¿Cuál principio SOLID ves más violado en proyectos reales?",
+          "expect": "Espera: SRP o OCP con ejemplo concreto. Si no puede dar ejemplo, es teórico."
+        },
+        {
+          "when": "Si no habla de composición",
+          "question": "¿Cuándo evitarías usar herencia?",
+          "expect": "Espera: cuando el acoplamiento es alto, cuando la jerarquía crece mal, preferir interfaces."
+        },
+        {
+          "when": "Si menciona interfaces",
+          "question": "¿Cómo ayuda usar interfaces o clases abstractas al testing?",
+          "expect": "Espera: permite mock/stub de dependencias, testing unitario sin infraestructura real."
+        }
+      ],
+      "redFlags": [
+        "Herencia para todo sin criterio",
+        "Clases gigantes con 20 métodos",
+        "No sabe qué es SOLID",
+        "No entiende la diferencia entre composición y herencia"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nSOLID = S(ingle resp.) O(pen/Closed) L(iskov) I(nterface seg.) D(ependency inversion)\nComposición: clase A tiene instancia de B (tiene-un)\nHerencia: clase A extiende B (es-un)\nPolimorfismo: mismo método, distinto comportamiento según clase\nEjemplo: DataWriter base con métodos write(). CSVWriter y ParquetWriter la implementan.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 4
+    },
+    {
+      "id": "de-q05",
+      "type": "open",
+      "concept": "5. Conocimiento en herramientas de optimización",
+      "conceptDetail": "Spark, particiones, shuffles, caching, profiling",
+      "prompt": "Cuéntame un caso donde optimizaste un pipeline que estaba lento. ¿Qué encontraste y qué hiciste?",
+      "expectedAnswer": "Detectamos un pipeline que tardaba 2 horas. Con Spark UI identificamos que el cuello de botella era un shuffle excesivo por un join sin broadcast en una tabla pequeña. Reducimos particiones innecesarias, aplicamos broadcast join en la tabla chica y cacheamos un DataFrame intermedio que se reutilizaba 3 veces. El resultado fue bajar de 2 horas a 20 minutos. También medimos antes y después con métricas concretas para validar el impacto.",
+      "probes": [
+        {
+          "when": "Si no mide impacto",
+          "question": "¿Cómo validaron que la mejora realmente funcionó?",
+          "expect": "Espera: métricas concretas, tiempo antes vs después, logs de Spark, comparación."
+        },
+        {
+          "when": "Si no identifica causa raíz",
+          "question": "¿Cómo encontraste el cuello de botella exactamente?",
+          "expect": "Espera: Spark UI, DAG, stages, profiling, no solo intuición."
+        },
+        {
+          "when": "Si menciona Spark",
+          "question": "¿Qué diferencia hay entre repartition y coalesce?",
+          "expect": "Espera: repartition hace shuffle completo (aumentar/disminuir), coalesce solo junta (disminuir sin shuffle)."
+        }
+      ],
+      "redFlags": [
+        "'Le puse más recursos' sin análisis",
+        "No sabe cómo encontró el cuello de botella",
+        "No mide resultado antes/después",
+        "No conoce particiones ni shuffles en Spark"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nShuffle = mover datos entre nodos (caro en Spark)\nBroadcast join = enviar tabla pequeña a todos los nodos (evita shuffle)\nCache = guardar DataFrame en memoria para no recalcular\nRepartition vs coalesce = ambos cambian particiones, pero coalesce es más barato\nSpark UI = herramienta visual para ver dónde se atasca el job",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 5
+    },
+    {
+      "id": "de-q06",
+      "type": "open",
+      "concept": "6. Experiencia en arquitectura Lakehouse",
+      "conceptDetail": "Bronce, Plata, Oro / Delta Lake / calidad de datos",
+      "prompt": "¿Cómo diseñarías una arquitectura Bronce, Plata y Oro para un caso de ventas?",
+      "expectedAnswer": "Diseñaría un flujo donde la capa Bronce almacene los CSVs de ventas tal cual llegan desde el ERP, sin transformar, en Azure Data Lake para mantener trazabilidad y auditoría. En la capa Plata aplicaría deduplicación, limpieza de fechas, corrección de tipos y validaciones de calidad usando Databricks. En la capa Oro generaría tablas agregadas como total de ventas por día y por región, optimizadas para consumo en Power BI. Usaría Delta Lake para tener versionado, ACID y time travel entre capas. Además implementaría controles de calidad con Great Expectations o validaciones custom entre cada capa.",
+      "probes": [
+        {
+          "when": "Si no habla de trazabilidad",
+          "question": "¿Cómo volverías al dato original si algo falla en la capa Plata?",
+          "expect": "Espera: mantener Bronce intacto, no transformar en origin, poder reruns desde Bronce."
+        },
+        {
+          "when": "Si no habla de calidad",
+          "question": "¿Dónde aplicarías validaciones de calidad de datos?",
+          "expect": "Espera: validaciones antes de pasar de Bronce a Plata, y de Plata a Oro. Herramientas: Great Expectations, custom checks."
+        },
+        {
+          "when": "Si menciona Delta Lake",
+          "question": "¿Qué ventajas concretas te da Delta frente a Parquet simple?",
+          "expect": "Espera: ACID, time travel (VERSION AS OF), merge (upserts), schema evolution, mejor performance con Z-order."
+        }
+      ],
+      "redFlags": [
+        "No diferencia capas",
+        "'Todo va en una sola tabla'",
+        "No habla de calidad ni trazabilidad",
+        "No sabe para qué sirve Delta Lake"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nBronce → datos crudos (CSVs sucios, duplicados, sin transformar)\nPlata → datos limpios (deduplicados, fechas OK, tipos correctos)\nOro → datos de negocio (total ventas por día, por región)\nDelta Lake → formato encima de Parquet que da ACID + versionado\nTime travel → SELECT * FROM tabla VERSION AS OF 3\nEjemplo real: ventas ERP → Bronce (raw) → Plata (clean) → Oro (KPIs)",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 6
+    },
+    {
+      "id": "de-q07",
+      "type": "open",
+      "concept": "7. Conocimiento de Data Ingestion (Data Entry)",
+      "conceptDetail": "idempotencia, incremental, CDC, robustez",
+      "prompt": "¿Cómo diseñarías un proceso robusto de ingesta de datos desde una fuente externa?",
+      "expectedAnswer": "Diseñaría pipelines idempotentes para que si corren dos veces no dupliquen datos. Usaría Azure Data Factory para orquestación con retries automáticos configurados. Validaría esquema y calidad antes de persistir en Data Lake. Implementaría logging centralizado y alertas en caso de fallo. Para eficiencia usaría ingestión incremental mediante timestamps o watermarks, y para fuentes transaccionales evaluaría CDC (Change Data Capture) para capturar solo los cambios sin hacer full refresh cada vez. También manejaría late-arriving data con ventanas de tiempo tolerantes.",
+      "probes": [
+        {
+          "when": "Si no habla de duplicados",
+          "question": "¿Cómo evitarías reprocesar o duplicar datos si el pipeline corre dos veces?",
+          "expect": "Espera: idempotencia, upserts, deduplicación, llaves naturales."
+        },
+        {
+          "when": "Si no habla de errores",
+          "question": "¿Qué pasa si la API fuente falla a mitad del proceso?",
+          "expect": "Espera: retries, dead letter queue, alertas, checkpoint para reanudar."
+        },
+        {
+          "when": "Si no habla de incremental",
+          "question": "¿Siempre traerías toda la data o solo los cambios?",
+          "expect": "Espera: incremental por timestamp o ID, CDC para transaccionales, full solo cuando no hay otra opción."
+        }
+      ],
+      "redFlags": [
+        "Full refresh para todo sin justificación",
+        "No habla de retries",
+        "No considera logging ni alertas",
+        "No sabe qué es idempotencia ni CDC"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nIdempotente = correr 2 veces da el mismo resultado (no duplica)\nIncremental = solo traer registros nuevos/modificados desde última carga\nCDC = captura cambios a nivel de log de BD (INSERT/UPDATE/DELETE)\nWatermark = marca de tiempo de hasta dónde procesé\nLate-arriving data = eventos que llegan con retraso (ej: logs móviles)\nADF retry policy = reintentar automáticamente N veces si falla",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 7
+    },
+    {
+      "id": "de-q08",
+      "type": "open",
+      "concept": "8. Configuración y despliegue desde cero en Azure",
+      "conceptDetail": "ADLS, ADF, Databricks, Key Vault, IaC, ambientes",
+      "prompt": "¿Qué servicios usarías en Azure para construir un pipeline completo y cómo lo desplegarías desde cero?",
+      "expectedAnswer": "Usaría Azure Data Lake Storage Gen2 como almacenamiento central con estructura de contenedores por capa (bronce/plata/oro). Orquestaría con Azure Data Factory y procesaría en Databricks con notebooks y jobs. Gestionaría todos los secretos y conexiones con Azure Key Vault, nunca credenciales en el código. Para el despliegue usaría Terraform o Bicep para infraestructura como código, lo integraría con CI/CD en Azure DevOps o GitHub Actions, y mantendría ambientes separados dev, qa y prod con sus propios Resource Groups. También configuraría Azure Monitor y App Insights para observabilidad.",
+      "probes": [
+        {
+          "when": "Si no habla de secretos",
+          "question": "¿Dónde guardarías credenciales de bases de datos o APIs?",
+          "expect": "Espera: Azure Key Vault, managed identity, nunca hardcodeado."
+        },
+        {
+          "when": "Si no habla de IaC",
+          "question": "¿Cómo replicarías la infraestructura de dev a prod?",
+          "expect": "Espera: Terraform o Bicep, no hacer clic en el portal, reproducibilidad."
+        },
+        {
+          "when": "Si no habla de ambientes",
+          "question": "¿Cómo manejarías dev, qa y prod?",
+          "expect": "Espera: Resource Groups separados, variables por ambiente, pipelines de CI/CD que promueven entre ambientes."
+        }
+      ],
+      "redFlags": [
+        "Todo manual, sin IaC",
+        "Credenciales en el código o en texto plano",
+        "No separa ambientes",
+        "No conoce Key Vault",
+        "No menciona observabilidad"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nADLS Gen2 = almacenamiento blob con namespace jerárquico (carpetas reales)\nADF = orquestador visual (triggers, actividades, pipelines)\nDatabricks = clústeres Spark administrados + notebooks + jobs\nKey Vault = bóveda de secretos (strings de conexión, API keys)\nTerraform = IaC con HCL, estado remoto, plan/apply\nBicep = IaC nativo de Azure (más simple que ARM templates)\nCI/CD = push → test → deploy automático por ambiente",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 8
+    },
+    {
+      "id": "de-q09",
+      "type": "open",
+      "concept": "9. Conocimiento de CI/CD",
+      "conceptDetail": "Jenkins / GitHub Actions / Azure DevOps / calidad automatizada",
+      "prompt": "¿Cómo automatizarías despliegues y validaciones de pipelines ETL con CI/CD?",
+      "expectedAnswer": "Implementaría un pipeline CI/CD donde cada commit dispara una etapa de CI: linting con flake8 o ruff, tests unitarios con pytest, análisis de calidad con SonarQube y quality gates. Si pasa CI, el CD despliega automáticamente a dev y qa. Para producción requiero aprobación manual. Versiono los notebooks de Databricks en git y uso Databricks Asset Bundles o dbx para despliegue. También configuro rollback automático si el deploy falla health checks.",
+      "probes": [
+        {
+          "when": "Si no habla de testing",
+          "question": "¿Qué validarías automáticamente antes de desplegar a producción?",
+          "expect": "Espera: pytest, linting, type checking, quizás tests de integración básicos."
+        },
+        {
+          "when": "Si no habla de rollback",
+          "question": "¿Qué harías si el deploy a producción rompe algo?",
+          "expect": "Espera: versionado, rollback automático o manual a versión anterior, alertas."
+        },
+        {
+          "when": "Si no habla de Databricks en CI/CD",
+          "question": "¿Cómo versionarías y desplegarías notebooks de Databricks?",
+          "expect": "Espera: git para notebooks, Databricks Asset Bundles (DAB) o dbx para deploy automatizado."
+        }
+      ],
+      "redFlags": [
+        "Deploy manual siempre",
+        "No hay testing automatizado",
+        "No hay rollback",
+        "No versiona notebooks",
+        "No sabe qué es un quality gate"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nCI = Continuous Integration (correr tests en cada push)\nCD = Continuous Deployment (desplegar automáticamente si CI pasa)\nQuality gate = umbral mínimo de cobertura/calidad (ej: >80% cobertura)\nSonarQube = herramienta de análisis estático de código\nDatabricks Asset Bundles = forma oficial de deployar jobs/notebooks de Databricks\nGitHub Actions: .github/workflows/deploy.yml con jobs: test, build, deploy",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 9
+    },
+    {
+      "id": "de-q10",
+      "type": "open",
+      "concept": "10. Conocimiento de encriptación y hashing",
+      "conceptDetail": "en tránsito, en reposo, hashing de credenciales, Key Vault",
+      "prompt": "¿Dónde y cómo aplicarías encriptación dentro de un pipeline de datos en producción?",
+      "expectedAnswer": "Aplicaría encriptación en dos niveles: en tránsito y en reposo. En tránsito usaría HTTPS/TLS para toda comunicación entre servicios, APIs y bases de datos. En reposo cifraría el Data Lake con llaves gestionadas por Azure Key Vault, usando CMK (Customer Managed Keys) si el cliente requiere control total. Para contraseñas y credenciales de usuarios usaría hashing con bcrypt o argon2 porque son irreversibles, no encriptación. Las API keys y connection strings van en Key Vault con rotación automática configurada. Nunca almacenaría nada sensible en código, logs ni variables de entorno no cifradas.",
+      "probes": [
+        {
+          "when": "Si no diferencia hashing de encryption",
+          "question": "¿Cuál es la diferencia entre cifrar una tarjeta de crédito y hashear una contraseña?",
+          "expect": "Espera: encryption es reversible (puedes recuperar dato), hashing NO es reversible (no puedes recuperar password)."
+        },
+        {
+          "when": "Si no habla de secretos",
+          "question": "¿Dónde guardarías llaves de cifrado o API keys?",
+          "expect": "Espera: Key Vault, KMS (AWS), Secret Manager. Nunca en código ni en .env subido a git."
+        },
+        {
+          "when": "Si no habla de en tránsito",
+          "question": "¿Cómo protegerías los datos que viajan entre tu pipeline y una API externa?",
+          "expect": "Espera: HTTPS/TLS, certificados válidos, no HTTP plano en producción."
+        }
+      ],
+      "redFlags": [
+        "Confunde hashing con encryption",
+        "Dice que hashearía datos sensibles (no passwords)",
+        "Credenciales en código o logs",
+        "No menciona TLS",
+        "No sabe qué es Key Vault"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nEn tránsito = datos moviéndose (API, red) → HTTPS/TLS\nEn reposo = datos guardados (disco, DB, Lake) → cifrado de storage\nEncryption = reversible → AES-256, RSA. Usas para datos que necesitas recuperar\nHashing = NO reversible → bcrypt, argon2, SHA-256. Para passwords\nCMK = Customer Managed Keys (cliente controla las llaves, no Microsoft)\nEjemplo: tarjeta → cifras (puedes cobrar luego). Password → hasheas (no la recuperas nunca)",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 10
+    },
+    {
+      "id": "de-q11",
+      "type": "open",
+      "concept": "11. Ingeniero con chip de innovación",
+      "conceptDetail": "Aprendizaje continuo, tecnologías nuevas aplicadas, LangChain, LangGraph, etc.",
+      "prompt": "¿Qué tecnología o concepto aprendiste recientemente y cómo lo aplicaste en un proyecto real?",
+      "expectedAnswer": "Recientemente exploré LangGraph para orquestación de agentes IA y construí un flujo para automatizar validaciones de documentación técnica interna. Antes de aplicarlo evalué sus limitaciones: manejo de contexto largo, observabilidad del grafo de agentes y costos de LLM. También usé la API de Anthropic directamente para un caso donde LangChain era overkill. Paralelamente estuve explorando sqlglot para parsear y transformar SQL entre dialectos, lo que nos ayudó a migrar queries de Snowflake a Databricks SQL sin reescritura manual.",
+      "probes": [
+        {
+          "when": "Si responde superficial",
+          "question": "¿Qué problema concreto resolvía esa tecnología?",
+          "expect": "Espera descripción del problema, por qué eligió esa tecnología y resultado obtenido."
+        },
+        {
+          "when": "Si solo menciona cursos",
+          "question": "¿Llegaste a implementarlo en algo real, aunque sea un side project?",
+          "expect": "Espera algo concreto: repo, prototipo, herramienta interna, automatización."
+        },
+        {
+          "when": "Si menciona IA/LLMs",
+          "question": "¿Qué limitaciones encontraste al trabajar con LLMs en producción?",
+          "expect": "Espera: costos, latencia, hallucinations, manejo de contexto, observabilidad, determinismo."
+        }
+      ],
+      "redFlags": [
+        "'Vi videos nomás, no lo apliqué'",
+        "Solo menciona tecnologías de hace 3+ años",
+        "No evalúa limitaciones ni trade-offs",
+        "Sigue usando siempre lo mismo"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nLangChain = framework para apps con LLMs (chains, RAG, tools)\nLangGraph = extensión para agentes con grafos de estado (más control)\nsqlglot = parser/transpiler de SQL entre dialectos (Spark, Snowflake, BigQuery, etc.)\ndatabricks-sql-connector = conector Python para Databricks SQL\nAnthropic API = API directa de Claude (sin framework)\nLo que buscas: que aprenda solo, que aplique, que evalúe críticamente",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 11
+    },
+    {
+      "id": "de-q12",
+      "type": "open",
+      "concept": "12. Desarrollo de software más allá de ETLs",
+      "conceptDetail": "Backend, Frontend, APIs, arquitectura de aplicaciones",
+      "prompt": "¿Has participado en desarrollo de software más allá de ETLs o pipelines? ¿Frontend, backend o arquitectura de aplicaciones?",
+      "expectedAnswer": "Sí, desarrollé una API REST con FastAPI para exponer métricas de calidad de pipelines a un dashboard interno. También construí el frontend en Vue.js para que el equipo de negocio pudiera monitorear estado de procesos. Eso me ayudó a mejorar temas de diseño desacoplado, testing de APIs y manejo de estados asíncronos. También participé en diseño de arquitectura event-driven usando colas (Service Bus) para desacoplar el productor de datos del consumidor.",
+      "probes": [
+        {
+          "when": "Si menciona backend",
+          "question": "¿Qué tecnología usaste y por qué la elegiste sobre otras?",
+          "expect": "Espera razonamiento de decisión: FastAPI vs Flask, cuándo usar Node, trade-offs."
+        },
+        {
+          "when": "Si menciona frontend",
+          "question": "¿Cómo consumía datos o APIs ese frontend?",
+          "expect": "Espera: fetch/axios, autenticación, manejo de estados, Vue/Angular/React."
+        },
+        {
+          "when": "Si no habla de colas o eventos",
+          "question": "¿Has trabajado con colas de mensajes como Service Bus o Kafka?",
+          "expect": "Espera al menos concepto: productor/consumidor, desacoplamiento, async, manejo de reintentos."
+        }
+      ],
+      "redFlags": [
+        "Solo notebooks, nunca salió del ETL",
+        "No entiende qué es una API REST",
+        "No conoce ningún framework web",
+        "No sabe qué es un evento o una cola"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nFastAPI = framework Python para APIs REST (muy performante, tipo hints nativos)\nVue.js / Angular = frameworks frontend JavaScript/TypeScript\nEvent-driven = arquitectura donde servicios se comunican por eventos, no por llamadas directas\nCola de mensajes = Service Bus (Azure), Kafka, RabbitMQ. Desacoplan productor de consumidor\nLo que buscas: perfil que piensa como engineer, no solo como ETL developer",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 12
+    },
+    {
+      "id": "de-q13",
+      "type": "open",
+      "concept": "13. Arquitectura y resolución de problemas",
+      "conceptDetail": "Patrones de diseño aplicados a problemas reales",
+      "prompt": "¿Puedes contarme un problema que resolviste aplicando una arquitectura o patrón de diseño específico?",
+      "expectedAnswer": "Teníamos pipelines muy acoplados: cada pipeline tenía lógica de conexión, transformación y escritura mezclada. Si cambiaba una BD, tocabas 15 archivos. Aplicamos separación de responsabilidades con patrón Strategy para los writers (CSVWriter, ParquetWriter, DeltaWriter implementando la misma interfaz) y Factory para instanciar el writer correcto según configuración. Eso redujo duplicación a cero y agregar un nuevo destino pasó de días a horas.",
+      "probes": [
+        {
+          "when": "Si menciona patrones pero sin profundidad",
+          "question": "¿Por qué eligieron ese patrón y no otro?",
+          "expect": "Espera razonamiento: el problema tenía estas características, el patrón resuelve exactamente eso."
+        },
+        {
+          "when": "Si menciona microservicios",
+          "question": "¿Qué trade-offs negativos encontraron al usarlos?",
+          "expect": "Espera: complejidad operacional, latencia de red, debugging distribuido, consistencia eventual."
+        },
+        {
+          "when": "Si menciona SOLID",
+          "question": "¿Cuál principio ayudó más en ese caso y por qué?",
+          "expect": "Espera ejemplo concreto: OCP para no modificar código existente, SRP para clases con una razón de cambio."
+        }
+      ],
+      "redFlags": [
+        "'Porque estaba de moda usar microservicios'",
+        "No sabe por qué usó la arquitectura",
+        "No puede explicar el trade-off que tuvo",
+        "Describe el patrón pero no el problema que resolvió"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nStrategy = algoritmo intercambiable (ej: distintas formas de escribir datos)\nFactory = quien decide qué clase instanciar\nObserver = notificar cambios a múltiples suscriptores\nRepository = abstrae acceso a datos\nLo que buscas: que el candidato llegó al patrón por necesidad real, no por teoría",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 13
+    },
+    {
+      "id": "de-q14",
+      "type": "open",
+      "concept": "14. Trabajo en equipo / Pair programming / Mentoring",
+      "conceptDetail": "Colaboración, code review, transferencia de conocimiento",
+      "prompt": "¿Cómo compartes conocimiento técnico con tu equipo? ¿Has hecho pair programming, mentoring o code reviews?",
+      "expectedAnswer": "Sí, hago pair programming especialmente cuando alguien está atacando un problema complejo o aprendiendo algo nuevo. En code reviews explico el porqué de mis comentarios, no solo señalo el problema. También documenté decisiones arquitectónicas en ADRs (Architecture Decision Records) para que el equipo entienda el contexto de las decisiones. Cuando hay alguien más junior, dedico tiempo a explicar el razonamiento, no solo la solución, para que puedan resolver casos similares solos la próxima vez.",
+      "probes": [
+        {
+          "when": "Si menciona code reviews",
+          "question": "¿Qué cosas sueles observar o comentar en una revisión de código?",
+          "expect": "Espera: legibilidad, mantenibilidad, edge cases, performance, seguridad, no solo estilo."
+        },
+        {
+          "when": "Si menciona mentoring",
+          "question": "¿Cómo ayudas a alguien más junior a crecer técnicamente?",
+          "expect": "Espera: guiar el razonamiento, no dar la solución directa, pairing, feedback constructivo."
+        },
+        {
+          "when": "Si no menciona documentación",
+          "question": "¿Cómo documentan decisiones técnicas importantes?",
+          "expect": "Espera: ADRs, wikis técnicas, READMEs con contexto, algo más que solo comentarios en código."
+        }
+      ],
+      "redFlags": [
+        "'Cada uno trabaja solo en su parte'",
+        "No comparte conocimiento",
+        "Rechaza o ignora code reviews",
+        "'No tengo tiempo para mentoring'"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nPair programming = dos personas, una pantalla, uno teclea uno guía (roles rotativos)\nADR = Architecture Decision Record: documento breve que explica qué decidimos y por qué\nCode review = revisión de PR buscando bugs, diseño, seguridad, mantenibilidad\nLo que buscas: perfil que eleva al equipo, no solo resuelve sus propios tickets",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 14
+    },
+    {
+      "id": "de-q15",
+      "type": "open",
+      "concept": "15. Fortaleza técnica y autoconocimiento",
+      "conceptDetail": "¿En qué es genuinamente bueno? ¿Tiene criterio propio?",
+      "prompt": "¿Qué consideras tu principal fortaleza técnica como desarrollador de datos?",
+      "expectedAnswer": "Creo que mi principal fortaleza es diseñar soluciones mantenibles y desacopladas desde el inicio. Cuando enfrento un problema, primero pienso en cómo va a evolucionar en 6 meses y diseño para ese escenario. También me enfoco mucho en calidad de código, observabilidad y que otros puedan entender y mantener lo que construyo sin que yo esté presente. Complemento eso con capacidad de aprender rápido tecnologías nuevas cuando el problema lo justifica.",
+      "probes": [
+        {
+          "when": "Si responde con herramienta específica",
+          "question": "¿Qué valor le agregas al equipo más allá de la herramienta?",
+          "expect": "Espera razonamiento sobre capacidades, no sobre herramientas específicas."
+        },
+        {
+          "when": "Si responde de forma genérica",
+          "question": "¿Puedes darme un ejemplo concreto donde esa fortaleza marcó diferencia?",
+          "expect": "Espera anécdota real con contexto, acción y resultado."
+        },
+        {
+          "when": "Si menciona diseño",
+          "question": "¿Cómo garantizas que el diseño sigue siendo válido cuando cambian los requisitos?",
+          "expect": "Espera: desacoplamiento, interfaces, abstracciones, testing, documentación de decisiones."
+        }
+      ],
+      "redFlags": [
+        "'Trabajo rápido nomás'",
+        "Solo menciona una herramienta ('soy bueno en Databricks')",
+        "No puede articular qué lo diferencia",
+        "Respuesta genérica sin sustancia"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nEsta pregunta no tiene respuesta 'incorrecta' de contenido, sino de forma.\nUn junior dice herramientas. Un mid dice skills. Un senior dice principios y capacidades.\nLo que buscas: autoconocimiento real, no marketing personal. ¿Sabe qué lo hace valioso más allá de su stack tecnológico?",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 15
+    },
+    {
+      "id": "de-q16",
+      "type": "open",
+      "concept": "16. IA, agentes y nuevas tecnologías",
+      "conceptDetail": "LangChain, LangGraph, Anthropic, embeddings, evaluación crítica",
+      "prompt": "¿Has explorado o implementado algo relacionado con IA, LLMs o agentes inteligentes?",
+      "expectedAnswer": "Sí, trabajé con LangChain para construir un sistema RAG sobre documentación técnica interna. También evalué LangGraph para orquestar un agente que automatiza revisiones de calidad de datos. Usé la API de Anthropic directamente cuando LangChain agregaba complejidad innecesaria. Lo que más me preocupa al poner LLMs en producción es observabilidad (qué exactamente se envió al modelo), costos (tokens de entrada/salida), latencia y determinismo (el modelo puede dar respuestas distintas). También evalué embeddings con FAISS para búsqueda semántica.",
+      "probes": [
+        {
+          "when": "Si menciona LangChain",
+          "question": "¿Qué limitaciones encontraste al usarlo en producción?",
+          "expect": "Espera: debugging difícil, abstracción que oculta errores, versiones inestables, overhead."
+        },
+        {
+          "when": "Si menciona modelos",
+          "question": "¿Cómo elegirías entre Claude, GPT-4 y un modelo open source para un caso de producción?",
+          "expect": "Espera criterios: costo, latencia, privacidad de datos, calidad para la tarea, on-premise vs cloud."
+        },
+        {
+          "when": "Si menciona embeddings",
+          "question": "¿Qué problema resolvían y qué base de datos vectorial usaste?",
+          "expect": "Espera: FAISS, Pinecone, pgvector, Chroma. Caso de uso: búsqueda semántica, RAG, similitud."
+        }
+      ],
+      "redFlags": [
+        "'Solo hice prompts en ChatGPT'",
+        "No entiende limitaciones de LLMs",
+        "No habla de costos ni observabilidad",
+        "Cree que IA resuelve todo sin trade-offs"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nLLM = Large Language Model (GPT, Claude, Gemini, Llama)\nRAG = Retrieval Augmented Generation: buscar docs relevantes y pasarlos como contexto al LLM\nLangChain = framework para apps LLM (chains, agentes, tools, RAG)\nLangGraph = agentes con lógica de grafo (más control, ciclos, branching)\nEmbeddings = representación vectorial de texto para búsqueda semántica\nDatabricks Apps = apps web dentro del ecosistema Databricks",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 16
+    },
+    {
+      "id": "de-q17",
+      "type": "open",
+      "concept": "17. Azure avanzado (más allá de lo básico)",
+      "conceptDetail": "Event Hub, Service Bus, Functions, AKS, App Insights, CosmosDB",
+      "prompt": "Además de ADLS, ADF y Databricks, ¿qué otros servicios de Azure has usado y para qué?",
+      "expectedAnswer": "Usé Azure Event Hub para ingestar eventos en tiempo real de dispositivos IoT a alta velocidad. Service Bus para desacoplar microservicios con colas y tópicos garantizando entrega. Azure Functions para procesamiento serverless de eventos pequeños sin mantener infraestructura. CosmosDB para almacenar datos de alta lectura con baja latencia. App Insights para observabilidad de aplicaciones y correlación de trazas. Y AKS (Kubernetes) para desplegar microservicios contenerizados con escalado automático.",
+      "probes": [
+        {
+          "when": "Si menciona Event Hub o Service Bus",
+          "question": "¿Cuándo usarías Event Hub vs Service Bus?",
+          "expect": "Espera: Event Hub = streaming masivo (telemetría, logs), Service Bus = mensajería garantizada con acks y dead letter."
+        },
+        {
+          "when": "Si menciona Azure Functions",
+          "question": "¿Cuándo NO usarías Functions y preferirías otro servicio?",
+          "expect": "Espera: procesos largos (timeout), alta carga sostenida (caro), estado complejo (mejor Container Apps o AKS)."
+        },
+        {
+          "when": "Si menciona App Insights",
+          "question": "¿Qué tipo de métricas o alertas configuraste?",
+          "expect": "Espera: latencia, errores, trazas distribuidas, custom metrics, alertas por threshold."
+        }
+      ],
+      "redFlags": [
+        "Solo conoce ADF + Databricks + ADLS",
+        "No puede explicar para qué sirve cada servicio",
+        "Nunca tocó nada de streaming o serverless",
+        "No conoce servicios de observabilidad"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nEvent Hub = Kafka managed de Azure, millones de eventos/seg, streaming\nService Bus = cola de mensajes con garantías (at-least-once, dead letter queue)\nAzure Functions = serverless, se ejecuta por trigger (HTTP, timer, queue), escala a cero\nCosmosDB = BD NoSQL multi-modelo (documento, grafo, clave-valor), baja latencia global\nApp Insights = APM (Application Performance Monitoring), trazas, métricas, logs\nAKS = Azure Kubernetes Service, clústeres K8s administrados",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 17
+    },
+    {
+      "id": "de-q18",
+      "type": "open",
+      "concept": "18. Spark en profundidad",
+      "conceptDetail": "particiones, shuffles, joins, optimización, PySpark vs SQL",
+      "prompt": "¿Has trabajado con Spark? ¿Qué tipo de problemas resolvías y cómo optimizabas los jobs?",
+      "expectedAnswer": "Sí, trabajé con PySpark en Databricks para procesamiento de grandes volúmenes. Optimicé joins usando broadcast para tablas pequeñas y evitar shuffles costosos. Manejé el número de particiones según el tamaño de los datos: ni muy pocas (subutilizar cluster) ni demasiadas (overhead de scheduling). Usé cache() y persist() estratégicamente para DataFrames reutilizados. También trabajé con Spark Structured Streaming para procesamiento incremental. El Spark UI es fundamental para diagnosticar stages lentos, shuffles excesivos y skew de datos.",
+      "probes": [
+        {
+          "when": "Si no habla de particiones",
+          "question": "¿Cómo manejarías el número de particiones en un DataFrame grande?",
+          "expect": "Espera: regla ~128MB por partición, repartition vs coalesce, spark.sql.shuffle.partitions."
+        },
+        {
+          "when": "Si no habla de data skew",
+          "question": "¿Qué es data skew y cómo lo detectarías?",
+          "expect": "Espera: particiones con tamaños muy desiguales, algunos tasks lentos en Spark UI, soluciones: salting, broadcast."
+        },
+        {
+          "when": "Si habla de Streaming",
+          "question": "¿Cuál es la diferencia entre Structured Streaming y DStreams?",
+          "expect": "Espera: DStreams es legacy (RDD-based), Structured Streaming es el actual (DataFrame API, micro-batch o continuous)."
+        }
+      ],
+      "redFlags": [
+        "'Solo ejecutaba notebooks que otros escribían'",
+        "No sabe qué es un shuffle o por qué es costoso",
+        "No entiende particiones",
+        "No conoce Spark UI"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nShuffle = redistribuir datos entre nodos (costoso en red y disco)\nBroadcast join = enviar tabla pequeña (<10MB) a cada nodo evitando shuffle\nData skew = partición desbalanceada, un task tarda 10x más que otros\nSalting = agregar prefijo aleatorio a llave de join para distribuir skew\nSpark UI → Jobs → Stages → Tasks: ahí ves dónde se atasca\nspark.sql.shuffle.partitions = 200 por default, ajustar según datos",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 18
+    },
+    {
+      "id": "de-q19",
+      "type": "open",
+      "concept": "19. Buenas y malas prácticas en proyectos de datos",
+      "conceptDetail": "Code quality, observabilidad, deuda técnica",
+      "prompt": "¿Qué malas prácticas ves frecuentemente en proyectos de datos y cómo las resolverías?",
+      "expectedAnswer": "Las más comunes que veo: pipelines sin logging ni alertas (sabes que fallaron cuando negocio llama), lógica de negocio hardcodeada en SQL que nadie puede mantener, notebooks en producción sin versionado ni tests, conexiones y credenciales en el código, y no tener idempotencia (correr dos veces duplica datos). Las resolvería con: logging centralizado + alertas proactivas, separación config/código, CI/CD con tests, Key Vault para secretos y diseño idempotente desde el inicio.",
+      "probes": [
+        {
+          "when": "Si da malas prácticas genéricas",
+          "question": "¿Puedes darme un ejemplo real que hayas visto?",
+          "expect": "Espera caso concreto con contexto, impacto y qué propuso o implementó para resolverlo."
+        },
+        {
+          "when": "Si no menciona observabilidad",
+          "question": "¿Cómo te enterabas cuando un pipeline fallaba en producción?",
+          "expect": "Espera: alertas proactivas, logging estructurado, dashboards de monitoreo, no 'me llamaba el cliente'."
+        },
+        {
+          "when": "Si menciona deuda técnica",
+          "question": "¿Cómo la priorizarías versus nuevas features?",
+          "expect": "Espera criterio: impacto operacional, riesgo de seguridad, bloqueo a nuevas features, no solo 'deuda técnica mala'."
+        }
+      ],
+      "redFlags": [
+        "No puede nombrar ninguna mala práctica",
+        "Las nombra pero no sabe cómo resolverlas",
+        "No menciona testing ni observabilidad",
+        "No habla de deuda técnica"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nLogging estructurado = logs en formato JSON con campos fijos (timestamp, level, pipeline, error)\nAlertas proactivas = notificación antes de que negocio note el fallo\nDeuda técnica = código que funciona hoy pero será difícil de mantener mañana\nObservabilidad = capacidad de entender qué está pasando dentro del sistema desde afuera\nLo que buscas: criterio técnico maduro, no solo saber que algo 'está mal'",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 19
+    },
+    {
+      "id": "de-q20",
+      "type": "open",
+      "concept": "20. Adaptabilidad al cambio tecnológico",
+      "conceptDetail": "Vue → Angular, Python → otro, cambio de stack",
+      "prompt": "¿Qué tan cómodo te sientes cuando el equipo decide cambiar de tecnología o framework? ¿Cómo lo has manejado antes?",
+      "expectedAnswer": "Me siento cómodo con los cambios porque intento enfocarme en fundamentos más que en herramientas específicas. Si entiendo arquitectura, patrones de diseño y principios de ingeniería, migrar de Vue a Angular o de Python a Scala es una curva de aprendizaje, no un bloqueo. Lo he vivido: pasamos de Jenkins a GitHub Actions y la lógica de CI/CD era la misma, solo cambió la sintaxis. Lo que sí hago es evaluar el trade-off antes de cambiar: ¿qué resuelve la nueva tecnología que la anterior no resolvía? ¿Vale el costo de migración?",
+      "probes": [
+        {
+          "when": "Si dice que se adapta fácil",
+          "question": "¿Puedes darme un ejemplo donde hayas tenido que aprender algo rápido bajo presión?",
+          "expect": "Espera historia real: qué aprendió, en cuánto tiempo, cómo lo aplicó, qué resultado dio."
+        },
+        {
+          "when": "Si dice que evalúa trade-offs",
+          "question": "¿Cuándo dirías que NO a un cambio de tecnología?",
+          "expect": "Espera criterio: costo de migración alto, tecnología madura funcionando bien, impacto en productividad."
+        },
+        {
+          "when": "Si habla de fundamentos",
+          "question": "¿Qué fundamentos consideras que te ayudan a aprender cualquier tecnología nueva?",
+          "expect": "Espera: patrones de diseño, algoritmos, arquitectura de sistemas, no nombres de frameworks."
+        }
+      ],
+      "redFlags": [
+        "'Solo trabajo bien con X tecnología'",
+        "Resistencia explícita al cambio",
+        "No puede separar fundamentos de herramientas",
+        "Acepta cualquier cambio sin evaluar trade-offs (el opuesto también es malo)"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nLo que buscas NO es alguien que 'sabe todo'.\nBuscas alguien que aprende bien y rápido.\nLa señal: puede separar 'el concepto' de 'la sintaxis'.\nEjemplo: un senior que sabe Kafka entiende Event Hub en 1 día porque el modelo mental es el mismo.\nRed flag opuesta: acepta cualquier cambio sin cuestionarlo (falta de criterio técnico)",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 20
+    },
+    {
+      "id": "de-q21",
+      "type": "open",
+      "concept": "FEEDBACK TÉCNICO",
+      "conceptDetail": "Decisión técnica de la que se siente orgulloso",
+      "prompt": "¿Cuál es la decisión técnica de la que te sientes más orgulloso en tu carrera y por qué?",
+      "expectedAnswer": "Propuse y lideré la migración de pipelines monolíticos a una arquitectura modular con componentes reutilizables. Nadie quería hacerlo porque implicaba refactoring y el cliente pedía features nuevas. Convencí al equipo mostrando que el 60% del tiempo se iba en bugs y mantenimiento del código acoplado. Hicimos la refactorización incremental sin parar el negocio. El resultado: tiempo de desarrollo de nuevas features bajó de semanas a días, los bugs en producción se redujeron 70% en 3 meses y el onboarding de nuevos devs pasó de 2 semanas a 3 días.",
+      "probes": [
+        {
+          "when": "Si da respuesta muy técnica sin impacto",
+          "question": "¿Qué impacto concreto tuvo esa decisión en el equipo o el negocio?",
+          "expect": "Espera métricas: tiempo ahorrado, bugs reducidos, velocidad de delivery, costos."
+        },
+        {
+          "when": "Si no habla del proceso de decisión",
+          "question": "¿Hubo resistencia? ¿Cómo convenciste al equipo?",
+          "expect": "Espera: argumento técnico con datos, no imposición. Capacidad de influir sin autoridad."
+        },
+        {
+          "when": "Si menciona una decisión pequeña",
+          "question": "¿Cuál fue la decisión de mayor escala o impacto que tomaste?",
+          "expect": "Espera algo con consecuencias reales: arquitectura, migración, nuevo estándar de equipo."
+        }
+      ],
+      "goodSigns": [
+        "Trade-offs evaluados",
+        "Impacto medido (números reales)",
+        "Resistencia superada con argumentos técnicos",
+        "Mejora en operación, mantenibilidad o escalabilidad"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nEsta pregunta evalúa criterio técnico + ownership + influencia.\nUn junior responde 'usé pandas'.\nUn senior responde 'cambié la arquitectura y medí el impacto'.\nLo que buscas: alguien que toma decisiones, las defiende con datos y mide resultados.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 21
+    },
+    {
+      "id": "de-q22",
+      "type": "open",
+      "concept": "FEEDBACK HABILIDADES BLANDAS",
+      "conceptDetail": "Situación difícil con el equipo o stakeholders",
+      "prompt": "Cuéntame una situación difícil que hayas tenido con alguien del equipo o con un stakeholder y cómo la resolviste.",
+      "expectedAnswer": "Tuvimos un conflicto con un stakeholder de negocio que pedía cambios urgentes sin pasar por el proceso de priorización. Eso generaba tensión porque el equipo técnico tenía el sprint comprometido. Lo que hice fue pedir una reunión, escuchar su urgencia real, entender el impacto de negocio, y proponer un scope reducido que resolviera el 80% de su necesidad sin romper el sprint. También lo invité a participar en la próxima sesión de planificación para que entendiera las restricciones técnicas. El conflicto se transformó en una relación de trabajo más colaborativa.",
+      "probes": [
+        {
+          "when": "Si da respuesta muy vaga",
+          "question": "¿Puedes ser más específico sobre qué hiciste tú concretamente?",
+          "expect": "Espera acción concreta suya, no descripción del conflicto. Busca el 'yo hice X'."
+        },
+        {
+          "when": "Si la situación fue con alguien técnico",
+          "question": "¿Cómo manejaste el desacuerdo técnico sin que se volviera personal?",
+          "expect": "Espera: separar persona de idea, argumentos técnicos, buscar evidencia, llegar a consenso."
+        },
+        {
+          "when": "Si la situación fue con stakeholder",
+          "question": "¿Qué aprendiste de esa experiencia para el futuro?",
+          "expect": "Espera reflexión real: algo que cambió en su forma de trabajar, no solo 'aprendí a comunicarme mejor'."
+        }
+      ],
+      "redFlags": [
+        "Culpa a todos los demás",
+        "'No he tenido situaciones difíciles' (no es creíble)",
+        "Ego técnico excesivo ('yo tenía razón, ellos estaban mal')",
+        "Victimización o resentimiento evidente"
+      ],
+      "reference": "CONCEPTO RÁPIDO:\nEsta pregunta evalúa madurez emocional, comunicación y resolución de conflictos.\nNo buscas alguien sin conflictos (no existe).\nBuscas alguien que los resuelve constructivamente.\nSeñal positiva: habla de su parte sin culpar, muestra aprendizaje.\nSeñal negativa: historia donde él siempre tiene razón y los demás están mal.",
+      "options": [],
+      "isPinned": true,
+      "fixedPosition": 22
+    }
+  ]
+}
