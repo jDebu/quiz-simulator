@@ -132,17 +132,15 @@
           >{{ formatTime(remaining) }}</div>
         </div>
 
-        <div v-if="isInterview" class="card">
-          <h2 style="font-size:15px;margin-bottom:8px">Prueba de micrófono (opcional)</h2>
-          <p class="mu" style="font-size:13px;margin-bottom:8px">
-            Di una frase para verificar que el dictado funciona. Si no, puedes escribir normal.
-          </p>
-          <VoiceTextarea v-model="micTest" :rows="3" placeholder="Di algo para probar…" />
-        </div>
-
         <div class="card">
           <h2 style="font-size:15px;margin-bottom:8px">Indicaciones</h2>
-          <ul>
+          <ul v-if="isInterview">
+            <li>Cada pregunta tiene su propio tiempo; al agotarse se pasa a la siguiente.</li>
+            <li>Puedes escribir o dictar (botón 🎤). El dictado se suma a lo escrito.</li>
+            <li>Puedes volver y editar respuestas anteriores con los números.</li>
+            <li>En la última pregunta pulsa «Finalizar entrevista».</li>
+          </ul>
+          <ul v-else>
             <li>Responde antes de que termine el tiempo.</li>
             <li>Al marcar una opción pasas a la siguiente pregunta.</li>
             <li>Puedes volver y editar respuestas anteriores.</li>
@@ -166,16 +164,19 @@
   <!-- Result modal -->
   <div v-if="result" class="modal">
     <div class="card modal-card">
-      <template v-if="result.reason === 'time_expired'">
-        <div style="font-size:44px">⏰</div>
-        <h1 style="color:var(--ko);font-size:22px;margin:6px 0">¡Se acabó el tiempo!</h1>
-        <p class="mu">Tu examen se envió automáticamente con las respuestas que alcanzaste a marcar.</p>
-      </template>
-      <template v-else-if="result.mode === 'interview'">
+      <template v-if="result.mode === 'interview'">
         <p class="mu">Entrevista finalizada</p>
         <div style="font-size:44px">✅</div>
         <h1 style="font-size:20px;margin:6px 0">¡Tus respuestas fueron registradas!</h1>
-        <p class="mu">Respondiste {{ result.answeredCount ?? 0 }} de {{ questions.length || '—' }} preguntas. El equipo técnico las revisará.</p>
+        <p class="mu">
+          {{ result.reason === 'time_expired' ? 'Se agotó el tiempo y la entrevista se envió automáticamente. ' : '' }}
+          Respondiste {{ result.answeredCount ?? 0 }} de {{ questions.length || '—' }} preguntas. El equipo técnico las revisará.
+        </p>
+      </template>
+      <template v-else-if="result.reason === 'time_expired'">
+        <div style="font-size:44px">⏰</div>
+        <h1 style="color:var(--ko);font-size:22px;margin:6px 0">¡Se acabó el tiempo!</h1>
+        <p class="mu">Tu examen se envió automáticamente con las respuestas que alcanzaste a marcar.</p>
       </template>
       <template v-else>
         <p class="mu">Examen finalizado</p>
@@ -248,8 +249,28 @@ const progress = computed(() => ((currentIndex.value + 1) / Math.max(questions.v
 
 /* Entrevista: texto libre + timer por pregunta */
 const vtRef = ref<InstanceType<typeof VoiceTextarea> | null>(null)
-const micTest = ref('')
 const qRemaining = ref(0)
+
+/* Timer por pregunta persistente: guarda cuándo se abrió cada pregunta
+   (por código de intento), así al reabrir el enlace el tiempo no se reinicia. */
+let qStartTimes: Record<number, number> = {}
+const qtKey = () => `qs_qtimes_${attempt.value?.code ?? ''}`
+function loadQTimes() {
+  try { qStartTimes = JSON.parse(localStorage.getItem(qtKey()) ?? '{}') } catch { qStartTimes = {} }
+}
+function saveQTimes() {
+  try { localStorage.setItem(qtKey(), JSON.stringify(qStartTimes)) } catch { /* sin storage */ }
+}
+/** Milisegundos restantes para la pregunta `i` según su primer apertura. */
+function qElapsedLeft(i: number): number {
+  const per = perQSeconds.value ?? 0
+  const start = qStartTimes[i] ?? Date.now()
+  return Math.max(0, per - Math.floor((Date.now() - start) / 1000))
+}
+function clearQTimes() {
+  try { localStorage.removeItem(qtKey()) } catch { /* sin storage */ }
+}
+
 const answerText = computed(() => {
   const q = currentQ.value
   const v = q ? attempt.value?.answers[q.id] : ''
@@ -264,7 +285,10 @@ function setText(v: string) {
 function goTo(i: number) {
   vtRef.value?.detener?.() // corta el dictado antes de cambiar de pregunta
   currentIndex.value = i
-  qRemaining.value = perQSeconds.value ?? 0
+  if (perQSeconds.value) {
+    if (!qStartTimes[i]) { qStartTimes[i] = Date.now(); saveQTimes() }
+    qRemaining.value = qElapsedLeft(i)
+  }
 }
 const nextQ = () => goTo(Math.min(currentIndex.value + 1, questions.value.length - 1))
 const prevQ = () => goTo(Math.max(currentIndex.value - 1, 0))
@@ -297,6 +321,7 @@ async function submit(reason: 'manual' | 'time_expired') {
   try {
     result.value = await store.submitAttempt(reason)
     submitError.value = ''
+    clearQTimes()
   } catch (err) {
     console.error('Error al enviar examen:', err)
     if (BACKEND === 'drive') {
@@ -337,7 +362,11 @@ onMounted(() => {
   }
   remaining.value = Math.max(0, Math.floor((store.attempt.expiresAt - Date.now()) / 1000))
 
-  qRemaining.value = perQSeconds.value ?? 0
+  loadQTimes()
+  if (perQSeconds.value) {
+    if (!qStartTimes[0]) { qStartTimes[0] = Date.now(); saveQTimes() }
+    qRemaining.value = qElapsedLeft(0)
+  }
 
   examTimer = setInterval(() => {
     if (!store.attempt) return
@@ -353,9 +382,10 @@ onMounted(() => {
       submit('time_expired')
       return
     }
-    // Timer por pregunta (entrevista): al agotarse avanza; en la última entrega
+    // Timer por pregunta (entrevista): se recalcula desde el timestamp guardado
+    // (resiste reabrir el intento y el throttling de pestañas en segundo plano)
     if (isInterview.value && perQSeconds.value && !result.value) {
-      qRemaining.value--
+      qRemaining.value = qElapsedLeft(currentIndex.value)
       if (qRemaining.value <= 0) {
         if (currentIndex.value < questions.value.length - 1) nextQ()
         else submit('time_expired')

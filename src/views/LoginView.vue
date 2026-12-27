@@ -50,6 +50,14 @@
           </template>
         </div>
 
+        <div v-if="selectedExam?.mode === 'interview'" class="card" style="background:color-mix(in srgb,var(--pr) 6%,var(--card));margin-bottom:14px">
+          <h2 style="font-size:15px;margin-bottom:6px">Prueba de micrófono (opcional)</h2>
+          <p class="mu" style="font-size:13px;margin-bottom:8px">
+            Esta entrevista acepta respuestas dictadas. Di una frase para verificar que tu micrófono funciona; si no, puedes escribir normal.
+          </p>
+          <VoiceTextarea v-model="micTest" :rows="3" placeholder="Di algo para probar…" />
+        </div>
+
         <label for="us">{{ isDrive ? 'Nombre y apellido' : 'Usuario' }}</label>
         <input id="us" v-model="username" autocomplete="username" :class="{ 'err-border': errors.username }" />
         <p v-if="errors.username" class="err">{{ errors.username }}</p>
@@ -88,6 +96,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useAppStore } from '../store'
 import type { Quiz } from '../store'
 import { BACKEND } from '../store'
+import VoiceTextarea from '../components/VoiceTextarea.vue'
 
 const store = useAppStore()
 const router = useRouter()
@@ -101,6 +110,7 @@ const showList = ref(false)
 const isDrive = BACKEND === 'drive'
 const resumeCode = ref(isDrive ? store.savedAttemptCode() : '')
 const resuming = ref(false)
+const micTest = ref('')
 
 /** Enlace por perfil /#/q/<quizId>: quiz preseleccionado, sin buscador. */
 const fixedExam = ref<Quiz | null>(null)
