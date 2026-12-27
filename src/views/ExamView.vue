@@ -20,7 +20,7 @@
       <button @click="showWarning = false" aria-label="Cerrar aviso">✕</button>
     </div>
 
-    <div class="exam-layout">
+    <div class="exam-layout" v-if="questions.length">
       <!-- Questions column -->
       <section class="card">
         <div class="mu">
