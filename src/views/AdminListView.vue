@@ -69,6 +69,7 @@
                   <button class="btn sec sm" @click="$router.push('/admin/quiz/' + q.id)">
                     {{ store.canEdit ? 'Editar' : 'Ver' }}
                   </button>
+                  <button v-if="isDrive" class="btn sec sm" @click="openInviteModal(q.id, q.title)">Invitar</button>
                   <template v-if="store.canEdit">
                     <button class="btn sec sm" @click="togglePub(q.id)">
                       {{ q.published ? 'Despublicar' : 'Publicar' }}
@@ -83,6 +84,37 @@
         <p v-else class="mu" style="text-align:center;padding:24px">
           No hay quizzes que coincidan. Crea uno con "+ Nuevo quiz".
         </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invite link modal -->
+  <div v-if="inviteQuiz" class="modal">
+    <div class="card" style="max-width:440px;width:100%">
+      <h2 style="font-size:17px">Enlace para candidato</h2>
+      <p class="mu" style="margin-top:4px">{{ inviteQuiz.title }}</p>
+      <p class="mu" style="margin-top:8px;font-size:13px">
+        Genera un enlace <b>de un solo intento</b>: el candidato entra directo (sin escribir su nombre).
+        Si cierra, el tiempo sigue corriendo y puede reabrir el mismo enlace; una vez que entrega
+        o expira, el enlace solo muestra un aviso.
+      </p>
+      <label for="invname" style="margin-top:12px">Nombre y apellido del candidato</label>
+      <input id="invname" v-model="inviteName" :disabled="!!inviteUrl" />
+      <p v-if="inviteErr" class="err">{{ inviteErr }}</p>
+      <template v-if="inviteUrl">
+        <div style="margin-top:12px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;word-break:break-all;font-size:13px;font-family:ui-monospace,monospace">
+          {{ inviteUrl }}
+        </div>
+        <div class="acts" style="margin-top:12px;justify-content:flex-end">
+          <button class="btn" @click="copyInvite">{{ inviteCopied ? '¡Copiado!' : 'Copiar enlace' }}</button>
+          <button class="btn sec" @click="closeInvite">Cerrar</button>
+        </div>
+      </template>
+      <div v-else class="acts" style="margin-top:14px;justify-content:flex-end">
+        <button class="btn sec" @click="closeInvite">Cancelar</button>
+        <button class="btn" :disabled="inviteBusy || inviteName.trim().length < 2" @click="genInvite">
+          {{ inviteBusy ? 'Generando…' : 'Generar enlace' }}
+        </button>
       </div>
     </div>
   </div>
@@ -106,6 +138,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore, BACKEND } from '../store'
+import { apiCreateInvite } from '../lib/api'
 import type { Quiz } from '../store'
 
 const store = useAppStore()
@@ -143,6 +176,43 @@ async function doDelete() {
   showToast('Quiz eliminado')
 }
 
+/* ── Enlace de candidato (un solo intento) ── */
+const inviteQuiz = ref<{ id: string; title: string } | null>(null)
+const inviteName = ref('')
+const inviteUrl = ref('')
+const inviteErr = ref('')
+const inviteBusy = ref(false)
+const inviteCopied = ref(false)
+
+function openInviteModal(id: string, title: string) {
+  inviteQuiz.value = { id, title }
+  inviteName.value = ''
+  inviteUrl.value = ''
+  inviteErr.value = ''
+  inviteCopied.value = false
+}
+
+async function genInvite() {
+  if (!inviteQuiz.value) return
+  inviteBusy.value = true
+  inviteErr.value = ''
+  try {
+    const inv = await apiCreateInvite(inviteQuiz.value.id, inviteName.value.trim())
+    inviteUrl.value = `${location.origin}${location.pathname}#/i/${inv.token}`
+  } catch (e) {
+    inviteErr.value = e instanceof Error ? e.message : 'No se pudo generar el enlace'
+  } finally {
+    inviteBusy.value = false
+  }
+}
+
+async function copyInvite() {
+  try { await navigator.clipboard.writeText(inviteUrl.value) } catch { window.prompt('Copia el enlace:', inviteUrl.value) }
+  inviteCopied.value = true
+}
+
+function closeInvite() { inviteQuiz.value = null }
+
 /** Valida la forma mínima de un quiz exportado (seed JSON). */
 function validateQuizJson(raw: unknown): Quiz {
   const q = raw as Quiz
@@ -169,6 +239,7 @@ function validateQuizJson(raw: unknown): Quiz {
     pointsPerQuestion: q.pointsPerQuestion ?? 1,
     passingScore: q.passingScore ?? (interview ? 0 : 1),
     published: false,
+    noBack: !!q.noBack,
     questions: q.questions.map((x) => ({
       id: x.id ?? crypto.randomUUID(),
       type: x.type === 'open' ? 'open' : 'mcq',

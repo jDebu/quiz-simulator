@@ -98,6 +98,7 @@ const PUBLIC_ = {
   getExam: function (b) { return getExam_(b) },
   saveProgress: function (b) { return saveProgress_(b) },
   submitExam: function (b) { return submitExam_(b) },
+  openInvite: function (b) { return openInvite_(b) },
 }
 
 const SESSION_ = {
@@ -108,6 +109,7 @@ const SESSION_ = {
   listAttempts: function (b, u) { return { attempts: listAttempts_(b, u) } },
   exportAttempts: function (b, u) { return exportAttempts_(b, u) },
   getAttemptDetail: function (b, u) { return getAttemptDetail_(b, u) },
+  createInvite: function (b) { return createInvite_(b) },
 }
 
 const ADMIN_ = {
@@ -336,7 +338,7 @@ function cleanQuiz_(q) {
     questionsPerExam: int_(q.questionsPerExam, 1, 500, 'Preguntas por examen'),
     pointsPerQuestion: int_(q.pointsPerQuestion, 1, 100, 'Puntos por pregunta'),
     passingScore: int_(q.passingScore, mode === 'interview' ? 0 : 1, 100000, 'Puntaje mínimo'),
-    published: !!q.published,
+    published: !!q.published, noBack: !!q.noBack,
     questions: [],
   }
   // Modo interview: segundos por pregunta (opcional; el timer por pregunta corre en el cliente)
@@ -480,8 +482,51 @@ function safeQuestions_(doc) {
 
 function metaOf_(doc) {
   return { id: doc.quizId, title: doc.quizTitle, mode: doc.mode || 'exam', timeLimitMinutes: doc.timeLimitMinutes,
-           timePerQuestionSeconds: doc.timePerQuestionSeconds || null, questionsPerExam: doc.snapshot.length,
+           timePerQuestionSeconds: doc.timePerQuestionSeconds || null, noBack: !!doc.noBack, questionsPerExam: doc.snapshot.length,
            pointsPerQuestion: doc.pointsPerQuestion, passingScore: doc.passingScore }
+}
+
+/* ── Enlaces de candidato (un solo intento por invitación) ── */
+
+function invitesSub_() { return sub_('invites') }
+
+function genToken_() {
+  let t = ''
+  for (let i = 0; i < 16; i++) t += CFG.CODE_CHARS.charAt(Math.floor(Math.random() * CFG.CODE_CHARS.length))
+  return t
+}
+
+/** El admin genera /i/<token> ya con el nombre del candidato. */
+function createInvite_(b) {
+  const quiz = readQuiz_(b.quizId)
+  if (!quiz) throw new Error('Quiz no existe')
+  const name = str_(b.name, 80).replace(/[\u0000-\u001f]/g, '')
+  if (name.length < 2) throw new Error('Indica el nombre del candidato')
+  const inv = {
+    token: genToken_(), quizId: quiz.id, name: name,
+    code: null, createdAt: new Date().toISOString(),
+  }
+  writeJson_(invitesSub_(), inv.token + '.json', inv)
+  return { invite: { token: inv.token, name: name, quizId: quiz.id, quizTitle: quiz.title } }
+}
+
+/** Primer acceso crea el intento; los siguientes lo retoman (el plazo sigue corriendo).
+ *  Si ya entregó o expiró, examPayload_ devuelve submitted:true y el front muestra el aviso. */
+function openInvite_(b) {
+  const token = String(b.token || '').trim()
+  if (!/^[A-Z0-9]{16}$/.test(token)) throw new Error('Enlace no válido')
+  const inv = readJson_(invitesSub_(), token + '.json')
+  if (!inv) throw new Error('Este enlace ya no está disponible')
+  if (inv.code) return getExam_({ code: inv.code })
+  const payload = withLock_(function () {
+    const fresh = readJson_(invitesSub_(), token + '.json')
+    if (fresh.code) return null
+    const p = startExam_({ quizId: fresh.quizId, name: fresh.name })
+    fresh.code = p.code
+    writeJson_(invitesSub_(), token + '.json', fresh)
+    return p
+  })
+  return payload || getExam_({ code: readJson_(invitesSub_(), token + '.json').code })
 }
 
 function genCode_() {
@@ -515,7 +560,7 @@ function startExam_(b) {
     : quiz.timeLimitMinutes * 60000
   const doc = {
     code: genCode_(), quizId: quiz.id, quizTitle: quiz.title, name: name, status: 'in_progress',
-    mode: quiz.mode || 'exam', timePerQuestionSeconds: quiz.timePerQuestionSeconds || null,
+    mode: quiz.mode || 'exam', timePerQuestionSeconds: quiz.timePerQuestionSeconds || null, noBack: !!quiz.noBack,
     startedAt: new Date(now).toISOString(), expiresAt: new Date(now + totalMs).toISOString(),
     timeLimitMinutes: quiz.timeLimitMinutes, pointsPerQuestion: quiz.pointsPerQuestion, passingScore: quiz.passingScore,
     maxScore: quiz.questionsPerExam * quiz.pointsPerQuestion,

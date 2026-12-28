@@ -62,6 +62,22 @@ entrevista remota abierta. Diseño por capas, en orden de costo/efectividad:
   del intento en `/admin/results` muestra ⚠ por pregunta.
 - *Mirar fuera del campo de visión* no es detectable sin webcam; `mouseOut` es
   la aproximación débil. Tracking de mirada (MediaPipe/face-mesh) = fase futura.
+- Las señales también salen en el Excel del intento (hoja **Señales**) y en el
+  JSON del intento en Drive.
+
+### 1b. Enlaces de un solo intento ✅ implementado
+- Admin → **Invitar** (por quiz): genera `/#/i/<token>` con el nombre del
+  candidato ya fijado. El primer acceso crea el intento; reabrir el mismo
+  enlace lo retoma **con el tiempo ya consumido** (el plazo corre en servidor).
+- Tras entregar o al expirar, el enlace solo muestra «Ya realizaste esta
+  prueba» / «Tu sesión ha caducado» — no se puede re-entrar.
+- Al terminar el examen ya **no se redirige al login** (evita que el candidato
+  inicie otra prueba): pantalla final + botón «Cerrar pestaña».
+
+### 1c. Quiz «sin retroceso» ✅ implementado (`noBack`)
+- Checkbox en el editor del quiz. Activo, el postulante solo avanza con
+  «Siguiente» (o el timer): sin botón «Anterior» ni números de navegación.
+  Útil junto al timer por pregunta para evitar «resolver todo al final».
 
 ### 2. Detección de estilo (en el prompt del agente)
 Instruir al evaluador a marcar: respuestas demasiado estructuradas/completas

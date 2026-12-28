@@ -48,6 +48,8 @@ export interface Quiz {
   /** 'exam' (default) = preguntas de opción múltiple con puntaje;
    * 'interview' = preguntas abiertas con timer por pregunta, evaluación cualitativa */
   mode?: 'exam' | 'interview'
+  /** true = el postulante no puede volver a preguntas anteriores ni saltar con los números */
+  noBack?: boolean
   timeLimitMinutes: number
   /** Modo interview: segundos máximos por pregunta antes de avanzar */
   timePerQuestionSeconds?: number

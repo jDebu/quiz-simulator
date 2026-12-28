@@ -46,7 +46,7 @@
         />
 
         <div class="nav">
-          <button class="btn sec" :disabled="currentIndex === 0" @click="prevQ">← Anterior</button>
+          <button v-if="!noBack" class="btn sec" :disabled="currentIndex === 0" @click="prevQ">← Anterior</button>
           <button
             v-if="currentIndex < questions.length - 1"
             class="btn sec"
@@ -55,11 +55,11 @@
           <button v-else class="btn" @click="submitManual">Finalizar entrevista</button>
         </div>
 
-        <p v-if="unansweredCount" class="mu" style="margin-top:8px;font-size:13px">
+        <p v-if="unansweredCount && !noBack" class="mu" style="margin-top:8px;font-size:13px">
           {{ unansweredCount }} pregunta(s) aún sin responder — puedes volver con los números.
         </p>
 
-        <div class="nav-dots">
+        <div v-if="!noBack" class="nav-dots">
           <button
             v-for="(q, i) in questions"
             :key="q.id"
@@ -93,11 +93,11 @@
         </button>
 
         <div class="nav">
-          <button class="btn sec" :disabled="currentIndex === 0" @click="currentIndex--">← Anterior</button>
+          <button v-if="!noBack" class="btn sec" :disabled="currentIndex === 0" @click="mcqPrev()">← Anterior</button>
           <button
             v-if="currentIndex < questions.length - 1"
             class="btn sec"
-            @click="currentIndex++"
+            @click="mcqNext()"
           >Siguiente →</button>
           <button
             v-else
@@ -107,11 +107,11 @@
           >Finalizar examen</button>
         </div>
 
-        <p v-if="currentIndex === questions.length - 1 && !allAnswered" class="err" style="margin-top:8px">
+        <p v-if="currentIndex === questions.length - 1 && !allAnswered && !noBack" class="err" style="margin-top:8px">
           Te faltan {{ unansweredCount }} pregunta(s). Usa los números para volver a ellas.
         </p>
 
-        <div class="nav-dots">
+        <div v-if="!noBack" class="nav-dots">
           <button
             v-for="(q, i) in questions"
             :key="q.id"
@@ -137,13 +137,15 @@
           <ul v-if="isInterview">
             <li>Cada pregunta tiene su propio tiempo; al agotarse se pasa a la siguiente.</li>
             <li>Puedes escribir o dictar (botón 🎤). El dictado se suma a lo escrito.</li>
-            <li>Puedes volver y editar respuestas anteriores con los números.</li>
+            <li v-if="noBack">No puedes volver a preguntas anteriores.</li>
+            <li v-else>Puedes volver y editar respuestas anteriores con los números.</li>
             <li>En la última pregunta pulsa «Finalizar entrevista».</li>
           </ul>
           <ul v-else>
             <li>Responde antes de que termine el tiempo.</li>
             <li>Al marcar una opción pasas a la siguiente pregunta.</li>
-            <li>Puedes volver y editar respuestas anteriores.</li>
+            <li v-if="noBack">No puedes volver a preguntas anteriores.</li>
+            <li v-else>Puedes volver y editar respuestas anteriores.</li>
             <li>Debes responder todas las preguntas para finalizar.</li>
           </ul>
         </div>
@@ -152,9 +154,9 @@
           <h2 style="font-size:15px;margin-bottom:8px">Prohibiciones</h2>
           <ul>
             <li>Mantén la cámara encendida durante todo el examen.</li>
-            <li>No uses IA (ChatGPT, Copilot, etc.) para resolver.</li>
-            <li>No consultes apuntes ni sitios web.</li>
-            <li>No cambies de pestaña ni de ventana.</li>
+            <li style="display:none">No uses IA (ChatGPT, Copilot, etc.) para resolver.</li>
+            <li style="display:none">No consultes apuntes ni sitios web.</li>
+            <li style="display:none">No cambies de pestaña ni de ventana.</li>
           </ul>
         </div>
       </aside>
@@ -195,10 +197,10 @@
       </template>
 
       <p class="mu" style="margin-top:10px">
-        Cierre de sesión automático en <b>{{ closeCountdown }}</b> s
+        Tu sesión terminó. Ya no puedes volver a entrar a esta prueba — cierra esta pestaña.
       </p>
 
-      <button class="btn full" @click="doLogout">Cerrar sesión</button>
+      <button class="btn full" @click="closeTab">Cerrar pestaña</button>
     </div>
   </div>
 </template>
@@ -224,7 +226,7 @@ const remaining = ref(0)
 const showWarning = ref(false)
 const warned = ref(false)
 const result = ref<AttemptResult | null>(null)
-const closeCountdown = ref(60)
+const noBack = computed(() => !!store.attempt?.quiz.noBack)
 const submitError = ref('')
 const copied = ref(false)
 let retryTimer: ReturnType<typeof setTimeout> | null = null
@@ -360,7 +362,6 @@ function submitManual() {
 }
 
 let examTimer: ReturnType<typeof setInterval> | null = null
-let closeTimer: ReturnType<typeof setInterval> | null = null
 
 function formatTime(s: number): string {
   const m = Math.floor(s / 60)
@@ -375,6 +376,10 @@ function selectAnswer(optionId: string) {
     setTimeout(() => { currentIndex.value++ }, 220)
   }
 }
+
+/** mcq: navegación directa por índice (sin dots en modo noBack) */
+const mcqPrev = () => { trackQTime(); currentIndex.value = Math.max(currentIndex.value - 1, 0) }
+const mcqNext = () => { trackQTime(); currentIndex.value = Math.min(currentIndex.value + 1, questions.value.length - 1) }
 
 async function submit(reason: 'manual' | 'time_expired') {
   if (examTimer) { clearInterval(examTimer); examTimer = null }
@@ -397,28 +402,20 @@ async function submit(reason: 'manual' | 'time_expired') {
       submittedAt: Date.now(), reason,
     }
   }
-  startCloseTimer()
 }
 
-function startCloseTimer() {
-  closeCountdown.value = 60
-  closeTimer = setInterval(() => {
-    closeCountdown.value--
-    if (closeCountdown.value <= 0) doLogout()
-  }, 1000)
-}
-
-async function doLogout() {
-  if (closeTimer) { clearInterval(closeTimer); closeTimer = null }
-  await store.logout()
-  router.push('/')
+/** Al terminar NO se redirige al login: la sesión queda finalizada y la
+ *  prueba no se puede reintentar. Intenta cerrar la pestaña (los
+ *  navegadores solo lo permiten si la abrió un script); si no se puede,
+ *  el mensaje ya le dice que la cierre. */
+function closeTab() {
+  window.close()
 }
 
 onMounted(() => {
   if (!store.attempt) { router.push('/'); return }
   if (store.attempt.result) { // examen retomado que ya estaba entregado
     result.value = store.attempt.result
-    startCloseTimer()
     return
   }
   remaining.value = Math.max(0, Math.floor((store.attempt.expiresAt - Date.now()) / 1000))
@@ -467,7 +464,6 @@ onMounted(() => {
 onUnmounted(() => {
   if (retryTimer) clearTimeout(retryTimer)
   if (examTimer) clearInterval(examTimer)
-  if (closeTimer) clearInterval(closeTimer)
   trackQTime()
   void store.flushProgress()
   document.removeEventListener('visibilitychange', onVis)

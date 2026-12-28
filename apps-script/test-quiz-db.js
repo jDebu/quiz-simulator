@@ -297,6 +297,40 @@ t('modo interview: preguntas abiertas con respuestas de texto', () => {
   ok(call('deleteQuiz', { id: 'entrevista' }, adminTok), 'borrar entrevista')
 })
 
+t('invites: enlace de candidato de un solo intento + noBack', () => {
+  // Quiz con noBack publicado
+  ok(call('saveQuiz', { quiz: { ...quiz, published: true, noBack: true } }, adminTok), 'save noBack')
+  ok(call('setPublished', { id: quiz.id, published: true }, adminTok), 'publicar')
+
+  // El admin genera el enlace con el nombre ya dentro
+  const inv = ok(call('createInvite', { quizId: quiz.id, name: 'Candidato Invitado' }, adminTok), 'crear invite').invite
+  assert.ok(/^[A-Z0-9]{16}$/.test(inv.token), 'token de 16 caracteres')
+  assert.strictEqual(inv.name, 'Candidato Invitado')
+  fail(call('createInvite', { quizId: quiz.id, name: 'Candidato Invitado' }), /[Ss]esi[óo]n|token/, 'invite requiere sesión')
+  fail(call('openInvite', { token: 'XXXX' }), /v[áa]lido/, 'token corto rechazado')
+  fail(call('openInvite', { token: 'ZZZZZZZZZZZZZZZZ' }), /disponible/, 'token inexistente rechazado')
+
+  // Primer acceso crea el intento con el nombre del invite y noBack llega al meta
+  const p1 = ok(call('openInvite', { token: inv.token }), 'abrir invite')
+  assert.strictEqual(p1.name, 'Candidato Invitado')
+  assert.strictEqual(p1.submitted, false)
+  assert.strictEqual(p1.quiz.noBack, true, 'noBack llega al payload del intento')
+  assert.ok(p1.questions.length > 0)
+
+  // Reabrir el mismo enlace retoma el MISMO intento (el tiempo siguió corriendo)
+  const p2 = ok(call('openInvite', { token: inv.token }), 'reabrir invite')
+  assert.strictEqual(p2.code, p1.code, 'mismo código de intento')
+  assert.strictEqual(p2.submitted, false)
+
+  // Al entregar, el enlace deja de servir: devuelve submitted:true con el motivo
+  ok(call('submitExam', { code: p1.code, answers: {}, reason: 'manual' }), 'entregar')
+  const p3 = ok(call('openInvite', { token: inv.token }), 'invite tras entregar')
+  assert.strictEqual(p3.submitted, true, 'ya no puede re-entrar')
+  assert.ok(p3.result, 'devuelve el resultado para el aviso')
+
+  ok(call('setPublished', { id: quiz.id, published: false }, adminTok), 'despublicar para limpieza')
+})
+
 t('deleteQuiz / setPublished', () => {
   const un = ok(call('setPublished', { id: quiz.id, published: false }, adminTok), 'despublicar').quiz
   assert.strictEqual(un.published, false)

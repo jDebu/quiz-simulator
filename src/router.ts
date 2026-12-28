@@ -8,6 +8,8 @@ const router = createRouter({
     { path: '/e/:code', redirect: (to) => ({ path: '/', query: { e: String(to.params.code) } }) },
     // Enlace por perfil: /#/q/<quizId> abre el login con ese quiz ya seleccionado
     { path: '/q/:quizId', component: () => import('./views/LoginView.vue') },
+    // Enlace de candidato (un solo intento): /#/i/<token>
+    { path: '/i/:token', component: () => import('./views/InviteView.vue') },
     {
       path: '/exam',
       component: () => import('./views/ExamView.vue'),

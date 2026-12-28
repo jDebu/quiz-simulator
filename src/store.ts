@@ -5,7 +5,7 @@ import { supabase, SUPABASE_ENABLED } from './lib/supabase'
 import {
   API_ENABLED, getToken, setToken,
   apiAdminListQuizzes, apiDeleteQuiz, apiGetExam, apiListQuizzes, apiLogin, apiLogout, apiMe,
-  apiSaveProgress, apiSaveQuiz, apiSetPublished, apiStartExam, apiSubmitExam,
+  apiSaveProgress, apiSaveQuiz, apiSetPublished, apiStartExam, apiSubmitExam, apiOpenInvite,
   type ExamPayload, type SessionUser,
 } from './lib/api'
 export type { Option, Question, Quiz, AttemptResult, Attempt, AttemptSignal } from './types'
@@ -277,6 +277,15 @@ export const useAppStore = defineStore('app', () => {
     try { localStorage.setItem(SAVED_KEY, p.code) } catch { /* sin storage */ }
   }
   const savedAttemptCode = () => { try { return localStorage.getItem(SAVED_KEY) ?? '' } catch { return '' } }
+
+  /** Enlace de candidato /i/<token>: crea el intento o lo retoma (el tiempo sigue corriendo). */
+  async function openInvite(token: string) {
+    const p = await apiOpenInvite(token.trim())
+    currentUser.value = p.name
+    attempt.value = attemptFromPayload(p)
+    if (!p.submitted) { try { localStorage.setItem(SAVED_KEY, p.code) } catch { /* sin storage */ } }
+    return p
+  }
 
   async function startAttempt(quiz: Quiz) {
     const now = Date.now()
@@ -631,7 +640,7 @@ export const useAppStore = defineStore('app', () => {
     quizzes, currentUser, isAdmin, attempt, loading, dbError, session, canEdit,
     init, login, adminLogin, logout, reloadQuizzes, publishedQuizzes,
     startAttempt, setAnswer, submitAttempt, resumeAttempt, savedAttemptCode, flushProgress,
-    pushSignal, addQTime,
+    openInvite, pushSignal, addQTime,
     upsertQuiz, removeQuiz, canPublish, togglePublish,
     addQuestion, addQuestions, importQuiz, updateQuestion, removeQuestion,
   }

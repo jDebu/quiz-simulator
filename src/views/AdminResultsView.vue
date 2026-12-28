@@ -279,6 +279,31 @@ function attemptSheet(doc: AttemptDoc) {
   return rows
 }
 
+/** Hoja anti-trampas: cada señal con hora + tiempos por pregunta. */
+function signalsSheet(doc: AttemptDoc) {
+  const rows: (string | number)[][] = [['Hora', 'Evento', 'Pregunta N°', 'Detalle']]
+  const LABEL: Record<string, string> = {
+    tabAway: 'Cambió de pestaña/minimizó',
+    winAway: 'Ventana perdió foco (otra app/navegador)',
+    back: 'Regresó a la ventana',
+    paste: 'Pegó texto',
+    copy: 'Copió texto',
+    mouseOut: 'Puntero salió de la ventana (señal débil)',
+  }
+  for (const s of doc.signals ?? []) {
+    const detailTxt = s.k === 'back' ? `${s.v} s fuera` : s.k === 'paste' ? `${s.v} caracteres` : (s.v ?? '')
+    rows.push([fmtDate(s.t), LABEL[s.k] ?? s.k, s.q ?? '', detailTxt])
+  }
+  const qt = doc.qTimes ?? {}
+  const keys = Object.keys(qt)
+  if (keys.length) {
+    rows.push([])
+    rows.push(['Pregunta N°', 'Tiempo en pantalla'])
+    keys.sort((a, b) => Number(a) - Number(b)).forEach(k => rows.push([k, qTimeOf(doc, Number(k))]))
+  }
+  return rows
+}
+
 function exportDetail() {
   if (!detail.value) return
   const doc = detail.value
@@ -290,6 +315,9 @@ function exportDetail() {
     [],
     ...attemptSheet(doc),
   ]), 'Intento')
+  if ((doc.signals?.length ?? 0) || Object.keys(doc.qTimes ?? {}).length) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(signalsSheet(doc)), 'Señales')
+  }
   XLSX.writeFile(wb, `intento_${doc.code}.xlsx`)
 }
 

@@ -51,6 +51,12 @@
           <input id="f5" type="number" min="1" v-model.number="quiz.passingScore" />
           <p v-if="formErr.pass" class="err">{{ formErr.pass }}</p>
         </div>
+        <div class="span2" style="display:flex;align-items:center;gap:8px">
+          <input id="fnb" type="checkbox" v-model="quiz.noBack" style="width:auto" />
+          <label for="fnb" style="margin:0;font-weight:400">
+            Sin retroceso: el postulante avanza solo con «Siguiente» y no puede volver ni saltar a otra pregunta
+          </label>
+        </div>
       </div>
 
       <p class="mu" style="margin-top:10px">
@@ -368,6 +374,7 @@ async function saveQuiz() {
       const id = await store.upsertQuiz({
         title: quiz.title,
         entity: quiz.entity,
+        noBack: !!quiz.noBack,
         timeLimitMinutes: quiz.timeLimitMinutes,
         questionsPerExam: quiz.questionsPerExam,
         pointsPerQuestion: quiz.pointsPerQuestion,
@@ -380,6 +387,7 @@ async function saveQuiz() {
         id: quiz.id,
         title: quiz.title,
         entity: quiz.entity,
+        noBack: !!quiz.noBack,
         timeLimitMinutes: quiz.timeLimitMinutes,
         questionsPerExam: quiz.questionsPerExam,
         pointsPerQuestion: quiz.pointsPerQuestion,
