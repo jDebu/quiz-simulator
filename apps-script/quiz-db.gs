@@ -481,8 +481,11 @@ function safeQuestions_(doc) {
 }
 
 function metaOf_(doc) {
+  // noBack se lee del quiz EN VIVO: el admin puede activarlo y aplica incluso a intentos en curso
+  const liveQuiz = readQuiz_(doc.quizId)
   return { id: doc.quizId, title: doc.quizTitle, mode: doc.mode || 'exam', timeLimitMinutes: doc.timeLimitMinutes,
-           timePerQuestionSeconds: doc.timePerQuestionSeconds || null, noBack: !!doc.noBack, questionsPerExam: doc.snapshot.length,
+           timePerQuestionSeconds: doc.timePerQuestionSeconds || null,
+           noBack: liveQuiz ? !!liveQuiz.noBack : !!doc.noBack, questionsPerExam: doc.snapshot.length,
            pointsPerQuestion: doc.pointsPerQuestion, passingScore: doc.passingScore }
 }
 
