@@ -66,8 +66,9 @@ export interface DetailRow { code: string; name: string; n: number; questionId: 
 export const apiListQuizzes = () => call<{ quizzes: Quiz[] }>('listQuizzes').then(r => r.quizzes.map(q => ({ ...q, questions: [] })))
 export const apiStartExam = (quizId: string, name: string) => call<ExamPayload>('startExam', { quizId, name })
 export const apiGetExam = (code: string) => call<ExamPayload>('getExam', { code })
-/** Enlace de candidato /i/<token>: crea el intento la primera vez o lo retoma. */
-export const apiOpenInvite = (token: string) => call<ExamPayload>('openInvite', { token })
+/** Enlace de candidato /i/<token>: crea el intento la primera vez o lo retoma.
+ *  (campo `iv`: `token` está reservado para la sesión admin y call() lo limpia en acciones públicas) */
+export const apiOpenInvite = (token: string) => call<ExamPayload>('openInvite', { iv: token })
 export interface InviteInfo { token: string; name: string; quizId: string; quizTitle: string }
 export const apiCreateInvite = (quizId: string, name: string) => call<{ invite: InviteInfo }>('createInvite', { quizId, name }, true).then(r => r.invite)
 export const apiSaveProgress = (code: string, answers: Record<string, string | null>, signals?: AttemptSignal[], qTimes?: Record<number, number>) =>

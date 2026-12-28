@@ -513,7 +513,7 @@ function createInvite_(b) {
 /** Primer acceso crea el intento; los siguientes lo retoman (el plazo sigue corriendo).
  *  Si ya entregó o expiró, examPayload_ devuelve submitted:true y el front muestra el aviso. */
 function openInvite_(b) {
-  const token = String(b.token || '').trim()
+  const token = String(b.iv || '').trim()
   if (!/^[A-Z0-9]{16}$/.test(token)) throw new Error('Enlace no válido')
   const inv = readJson_(invitesSub_(), token + '.json')
   if (!inv) throw new Error('Este enlace ya no está disponible')
