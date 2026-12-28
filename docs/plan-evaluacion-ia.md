@@ -1,0 +1,167 @@
+# Plan — Evaluación automática de entrevistas con Groq (LLM)
+
+Objetivo: que el backend evalúe los intentos `interview` entregados y guarde en el
+propio intento un dictamen estructurado: **nivel estimado**, **conclusión corta**
+(estilo «Sobre X: lo veo como Pleno…»), **reporte detallado para el reclutador**
+y **análisis por pregunta**. La UI admin lo muestra y el Excel lo incluye.
+
+> **Nada de esto cambia la calificación del examen MCQ** (sigue siendo
+> servidor + `isCorrect`). La evaluación solo aplica a preguntas abiertas.
+
+## 0. Seguridad de la API key — decisión previa
+
+- La key **NO** va en el frontend. `VITE_GROP_API_KEY` en `.env.local` se incrusta
+  en el bundle de GitHub Pages → cualquiera la extrae del DevTools.
+- Va en **Script Properties** del Apps Script: Editor → ⚙️ Configuración →
+  Propiedades del script → `GROQ_API_KEY` = `gsk_…`. Se lee con
+  `PropertiesService.getScriptProperties().getProperty('GROQ_API_KEY')`.
+- Borrar la key del `.env.local` del repo local cuando funcione (o dejarla solo
+  para pruebas manuales; nunca con prefijo `VITE_` en código que se bundlea).
+
+## 1. Arquitectura
+
+```
+Admin (AdminResultsView)
+  └─ botón "Evaluar intento" ──> apiEvaluateAttempt(code)  [SESSION_]
+        └─ quiz-db.gs evaluateAttempt_(b)
+              1. carga doc del intento (status submitted, mode interview)
+              2. si doc.evaluation existe y no pide re-evaluar → la devuelve
+              3. arma el prompt con las respuestas + guía (expectedAnswer,
+                 probes, redFlags, goodSigns) + señales + qTimes
+              4. UrlFetchApp → POST https://api.groq.com/openai/v1/chat/completions
+                 model: openai/gpt-oss-120b   (Authorization: Bearer key)
+                 response_format: { type: "json_object" }
+              5. parsea el JSON, lo valida, lo guarda en doc.evaluation
+              6. lo vuelca a la hoja "Evaluaciones" (append) y devuelve al front
+```
+
+Por qué en el Apps Script: la key queda en el servidor, el intento ya vive en
+Drive, y el mismo proceso actualiza hoja + JSON sin trabajo extra en el cliente.
+
+### Fallback razonable
+Si Groq falla (sin key, timeout, JSON inválido) el intento sigue usable:
+`doc.evaluation = { status:'error', error }` — el admin reintenta con el botón
+o usa «Copiar para evaluar» como hoy.
+
+## 2. Contrato de salida del LLM
+
+Pedir al modelo JSON estricto (`response_format json_object`) con esta forma
+(es lo que el Excel/admin consumirá — **no depender de markdown libre**):
+
+```json
+{
+  "nivel": "junior|mid|senior|no-evaluable",
+  "recomendacion": "avanzar|avanzar con dudas|no avanzar",
+  "resumenCorto": "2-3 frases estilo «Sobre X: lo veo como…» (para chat)",
+  "reporteReclutador": "markdown: fortalezas, puntos por reforzar, conclusión",
+  "sospechaApoyo": "ninguna|leve|alta — según señales y estilo de respuestas",
+  "porPregunta": [
+    { "n": 1, "veredicto": "correcta|parcial|incorrecta|sin respuesta",
+      "nota": "por qué, citando la respuesta", "senior": true }
+  ]
+}
+```
+
+Reglas del prompt (system):
+- Evaluar contra `expectedAnswer`/`goodSigns`/`redFlags`, no contra «suena bien».
+- «Sin respuesta» o < ~10 palabras → `sin respuesta`, no penaliza el estilo.
+- `sospechaApoyo` considera: pegados (paste), cambios de pestaña, textos largos
+  en qTimes muy bajos, vocabulario genérico sin ejemplos propios.
+- `resumenCorto` máximo ~450 chars (va a WhatsApp/chat).
+- `reporteReclutador` en markdown con las secciones: Fortalezas / Puntos por
+  reforzar / Conclusión + nivel y recomendación (como el reporte manual actual).
+
+### El prompt ya existe en el front
+`AdminResultsView.copyForEval` ya arma el markdown con guía + respuestas +
+señales. Se replica esa función en el backend (`buildEvalPrompt_(doc)`) para que
+**ambos flujos usen exactamente el mismo insumo**; el front deja de necesitarlo
+solo para copiar → se puede conservar el botón como «fallback manual».
+
+## 3. Persistencia
+
+### Intentos (JSON en Drive)
+```js
+doc.evaluation = {
+  status: 'ok' | 'error' | 'pending',
+  model: 'openai/gpt-oss-120b',
+  evaluatedAt: ISO, nivel, recomendacion, resumenCorto, reporteReclutador,
+  sospechaApoyo, porPregunta: [...], error: null
+}
+```
+- `listAttempts` añade `nivel`/`recomendacion` al resumen → badge en la tabla.
+- `getAttemptDetail` devuelve `evaluation` completa al admin.
+
+### Hoja Resultados
+- Nueva hoja **`Evaluaciones`**: fila por intento (código, nombre, nivel,
+  recomendación, resumenCorto, sospechaApoyo, fecha, modelo).
+- Hoja `Detalle` gana columna **Veredicto IA** por fila de pregunta
+  (join `porPregunta[n]` ↔ pregunta del intento).
+- La fila de `Intentos` cambia PENDIENTE → `EVALUADO` cuando `status:'ok'`
+  (o mantener PENDIENTE y añadir columna "Nivel IA" — decidir en implementación;
+  lo más limpio: PENDIENTE sigue = "sin revisión humana", el nivel IA es
+  información, no aprobación automática).
+
+## 4. UI admin (AdminResultsView)
+
+- Tabla: columna **Nivel IA** (badge color: senior=verde, mid=ámbar, junior/rojo)
+  solo para intentos con `evaluation.status==='ok'`.
+- Detalle del intento:
+  - Botón **«Evaluar con IA»** (si no hay evaluación) / **«Re-evaluar»** (si hay).
+    Spinner mientras corre (Groq tarda ~3-10 s).
+  - Panel con `resumenCorto` destacado + botón «Copiar» (es el mensaje de chat).
+  - `reporteReclutador` renderizado (markdown → texto con secciones) + «Copiar».
+  - Badge de `sospechaApoyo` junto a las señales existentes.
+  - Por pregunta: chip con `veredicto` + `nota` bajo la respuesta.
+- Excel del intento: nueva hoja **«Evaluación»** (nivel, recomendación,
+  resumenCorto, reporteReclutador completo, sospechaApoyo) + columna veredicto
+  en la hoja «Intento» + hoja «Señales» existente.
+
+## 5. Prompt = f(preguntas + respuestas + señales)
+
+Reutilizar el criterio documentado: evaluar lo respondido contra lo esperado,
+ponderar honestidad ("no lo he usado") mejor que humo, y cruzar con señales.
+El system prompt sale en la implementación; el user message = mismo bloque que
+genera `copyForEval` (lista por pregunta: enunciado, concepto, expectedAnswer,
+probes, redFlags, respuesta del candidato, tiempo en pantalla, ⚠ señales).
+
+## 6. Plan de pruebas con Groq (antes de codificar en prod)
+
+1. **Smoke desde terminal** con la key real:
+   ```bash
+   curl https://api.groq.com/openai/v1/chat/completions \
+     -H "Authorization: Bearer $GROQ_API_KEY" \
+     -H "Content-Type: application/json" \
+     -d '{"model":"openai/gpt-oss-120b","messages":[{"role":"user","content":"di ok"}]}'
+   ```
+2. **Prompt real**: pegar el markdown de un intento de `CopyForEval` en el
+   playground de https://console.groq.com con `openai/gpt-oss-120b` + el system
+   + `response_format json_object` → iterar hasta que el JSON salga estable.
+3. Casos borde: intento con todo «sin respuesta», respuestas de 1 palabra,
+   muchas señales de paste → ver que el JSON siga siendo válido y coherente.
+4. Tamaño: con 22 preguntas el prompt queda ~15-30k tokens; gpt-oss-120b tiene
+   contexto 128k — OK, pero medir latencia (si > ~20 s, partir en 2 llamadas:
+   por-pregunta y luego síntesis).
+
+## 7. Fases de implementación
+
+- **F1 — Backend**: `GROQ_API_KEY` en Script Properties + `callGroq_(prompt)` +
+  `evaluateAttempt_` + `ADMIN_.evaluateAttempt` + persistencia en doc + hoja.
+  Test en `test-quiz-db.js` con `callGroq_` mockeado.
+- **F2 — Admin UI**: botón evaluar, panel de evaluación, badge en tabla,
+  hoja «Evaluación» en el Excel.
+- **F3 — Endurecer**: re-evaluar solo con confirmación (machaca la anterior),
+  log de `error`, `expedited` cuando el intento no es interview (rechazar),
+  trim de `porPregunta` al Nº de preguntas del snapshot.
+- **(Opcional) F4**: evaluación automática al entregar (`submitExam` llama a
+  `evaluateAttempt_` en segundo plano vía `Utilities.sleep` no fiable → mejor:
+  el admin evalúa con 1 clic; no automático).
+
+## Riesgos
+
+- **Latencia**: UrlFetchApp tiene timeout ~60 s en consumer; gpt-oss-120b con
+  22 respuestas debería responder en <30 s. Si no → evaluar en 2 pasadas.
+- **JSON inválido**: `response_format` ayuda pero no garantiza → validar claves,
+  y si falla guardar `status:'error'` con el texto crudo para diagnóstico.
+- **Coste/cuota**: Groq free tier tiene límite de req/día; 1 eval = 1 llamada.
+- **Sesgo del modelo**: es un *dictamen asistido*, la decisión final sigue siendo
+  humana → UI lo etiqueta como «Evaluación IA (referencial)».
