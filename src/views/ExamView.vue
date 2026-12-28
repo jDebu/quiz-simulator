@@ -356,7 +356,8 @@ const nextQ = () => goTo(Math.min(currentIndex.value + 1, questions.value.length
 const prevQ = () => goTo(Math.max(currentIndex.value - 1, 0))
 
 function submitManual() {
-  if (unansweredCount.value > 0 &&
+  // Con noBack el candidato ya no puede volver atrás: preguntar si envía con pendientes no tiene sentido
+  if (!noBack.value && unansweredCount.value > 0 &&
       !window.confirm(`Te faltan ${unansweredCount.value} pregunta(s) sin responder. ¿Enviar de todos modos?`)) return
   void submit('manual')
 }
