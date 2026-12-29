@@ -22,26 +22,56 @@ y **análisis por pregunta**. La UI admin lo muestra y el Excel lo incluye.
 
 ```
 Admin (AdminResultsView)
-  └─ botón "Evaluar intento" ──> apiEvaluateAttempt(code)  [SESSION_]
+  └─ botón "Probar Evaluación" → elige modelo ──> apiEvaluateAttempt(code, modelId)  [SESSION_]
         └─ quiz-db.gs evaluateAttempt_(b)
               1. carga doc del intento (status submitted, mode interview)
-              2. si doc.evaluation existe y no pide re-evaluar → la devuelve
+              2. si evaluations[modelId] existe y no pide re-evaluar → la devuelve
               3. arma el prompt con las respuestas + guía (expectedAnswer,
                  probes, redFlags, goodSigns) + señales + qTimes
               4. UrlFetchApp → POST https://api.groq.com/openai/v1/chat/completions
-                 model: openai/gpt-oss-120b   (Authorization: Bearer key)
+                 model: <provider/model>   (Authorization: Bearer key)
                  response_format: { type: "json_object" }
-              5. parsea el JSON, lo valida, lo guarda en doc.evaluation
+              5. parsea el JSON, lo valida, lo guarda en doc.evaluations[model]
               6. lo vuelca a la hoja "Evaluaciones" (append) y devuelve al front
 ```
+
+### Diseño multi-modelo (por qué el botón dice "Probar Evaluación")
+
+El evaluador es un **registro de proveedores**, no una llamada suelta a Groq:
+
+```js
+EVAL_MODELS = {
+  'groq/openai/gpt-oss-120b': {
+    label: 'Groq · gpt-oss-120b',
+    provider: 'groq',
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    keyProp: 'GROQ_API_KEY',
+    maxCompletionTokens: 3000,
+    promptBudget: 5000,      // chars/4 estimado → dispara compact2
+    cooldownS: 65,
+    compact: ['structural', 'deep'],  // qué pasadas aplica
+  },
+  // futuro: 'anthropic/claude-…' → compact: ['structural'], budget mayor,
+  //         'openai/gpt-4o' → sin compactación (budget alto)
+}
+```
+
+- `callEvalModel_(modelId, prompt)` resuelve provider/url/key/maxTokens y
+  aplica la cadena de compactación declarada por el modelo. **Solo Groq
+  necesita `deep`** — un modelo más potente entra con `compact:['structural']`
+  o vacío y usa el markdown casi crudo (más contexto → mejor análisis).
+- El admin elige el modelo al evaluar; el resultado siempre lleva etiqueta
+  «según groq/gpt-oss-120b» para no mezclar criterios.
+- Varias evaluaciones por intento (una por modelo) → **comparación futura**:
+  panel lado a lado o merge (nivel consenso, discrepancias por pregunta).
 
 Por qué en el Apps Script: la key queda en el servidor, el intento ya vive en
 Drive, y el mismo proceso actualiza hoja + JSON sin trabajo extra en el cliente.
 
 ### Fallback razonable
-Si Groq falla (sin key, timeout, JSON inválido) el intento sigue usable:
-`doc.evaluation = { status:'error', error }` — el admin reintenta con el botón
-o usa «Copiar para evaluar» como hoy.
+Si el provider falla (sin key, timeout, JSON inválido) el intento sigue usable:
+`evaluations[modelId] = { status:'error', error }` — el admin reintenta con el
+botón o usa «Copiar para evaluar» como hoy.
 
 ## 2. Contrato de salida del LLM
 
@@ -79,21 +109,26 @@ solo para copiar → se puede conservar el botón como «fallback manual».
 
 ## 3. Persistencia
 
-### Intentos (JSON en Drive)
+### Intentos (JSON en Drive) — una evaluación por modelo
 ```js
-doc.evaluation = {
-  status: 'ok' | 'error' | 'pending',
-  model: 'openai/gpt-oss-120b',
-  evaluatedAt: ISO, nivel, recomendacion, resumenCorto, reporteReclutador,
-  sospechaApoyo, porPregunta: [...], error: null
+doc.evaluations = {
+  'groq/openai/gpt-oss-120b': {
+    status: 'ok' | 'error' | 'pending',
+    model: 'groq/openai/gpt-oss-120b',
+    evaluatedAt: ISO, nivel, recomendacion, resumenCorto, reporteReclutador,
+    sospechaApoyo, porPregunta: [...], error: null
+  },
+  // 'otro/modelo': {…} — coexisten, no se pisan
 }
 ```
-- `listAttempts` añade `nivel`/`recomendacion` al resumen → badge en la tabla.
-- `getAttemptDetail` devuelve `evaluation` completa al admin.
+- `listAttempts` añade `nivel`/`recomendacion` de la evaluación más reciente
+  con `status:'ok'` al resumen → badge en la tabla.
+- `getAttemptDetail` devuelve `evaluations` completo al admin (mapa por modelo).
 
 ### Hoja Resultados
-- Nueva hoja **`Evaluaciones`**: fila por intento (código, nombre, nivel,
-  recomendación, resumenCorto, sospechaApoyo, fecha, modelo).
+- Nueva hoja **`Evaluaciones`**: fila por intento **× modelo** (código,
+  nombre, modelo, nivel, recomendación, resumenCorto, sospechaApoyo, fecha) —
+  así dos evaluaciones del mismo intento quedan como dos filas comparables.
 - Hoja `Detalle` gana columna **Veredicto IA** por fila de pregunta
   (join `porPregunta[n]` ↔ pregunta del intento).
 - La fila de `Intentos` cambia PENDIENTE → `EVALUADO` cuando `status:'ok'`
@@ -106,12 +141,17 @@ doc.evaluation = {
 - Tabla: columna **Nivel IA** (badge color: senior=verde, mid=ámbar, junior/rojo)
   solo para intentos con `evaluation.status==='ok'`.
 - Detalle del intento:
-  - Botón **«Evaluar con IA»** (si no hay evaluación) / **«Re-evaluar»** (si hay).
-    Spinner mientras corre (Groq tarda ~3-10 s).
-  - Panel con `resumenCorto` destacado + botón «Copiar» (es el mensaje de chat).
-  - `reporteReclutador` renderizado (markdown → texto con secciones) + «Copiar».
+  - Botón **«Probar Evaluación»** → menú con las opciones de
+    `EVAL_MODELS` disponibles (hoy: "Groq · gpt-oss-120b"; "Re-evaluar" si ya
+    existe para ese modelo; modelos ya evaluados aparecen con check).
+  - Tras elegir: encola y muestra "Evaluación encolada (pos. N, ~N min)".
+  - Panel de resultado **etiquetado**: «Evaluado con groq/gpt-oss-120b ·
+    hace X min» + `resumenCorto` destacado con «Copiar».
+  - `reporteReclutador` renderizado + «Copiar».
   - Badge de `sospechaApoyo` junto a las señales existentes.
   - Por pregunta: chip con `veredicto` + `nota` bajo la respuesta.
+  - Si hay >1 evaluación (varios modelos): tabs/selector por modelo y vista
+    comparativa básica (nivel, recomendación, discrepancias porPregunta).
 - Excel del intento: nueva hoja **«Evaluación»** (nivel, recomendación,
   resumenCorto, reporteReclutador completo, sospechaApoyo) + columna veredicto
   en la hoja «Intento» + hoja «Señales» existente.
@@ -186,27 +226,35 @@ probes, redFlags, respuesta del candidato, tiempo en pantalla, ⚠ señales).
   reintenta 1 vez.
 - `porPregunta` salió completo (20/20) en casi todas; en una omitió 2 — la
   validación de completitud queda obligatoria en backend.
+- **El tokenizer de Groq cuenta ~40% más que o200k** en estos mds: un archivo
+  de 5751 tokens o200k pedía 8297 en Groq → 413. `compact2()` (quitar líneas
+  `**Pregunta:**` redundantes con el concepto + truncar `Esperado (senior)` a
+  700 chars) se dispara cuando el conteo o200k pasa de ~5400. Margen de
+  seguridad en backend: estimar y **aplicar pasada 2 si chars/4 > 5000**.
+- Resultado final del lote: **14/14 evaluaciones OK**, porPregunta completo,
+  nivel/recomendación coherentes con los veredictos manuales del reporte.
 
 ## 6b. Anti-saturación: cola + cooldown (diseño)
 
 El free tier da ~1 evaluación por minuto. La evaluación **siempre es en segundo
 plano**: el admin nunca espera la respuesta del LLM en línea.
 
-- **Cola en Drive** `eval_queue/`: `evaluateAttempt` NO llama a Groq; solo
-  encola `{code, queuedAt}` y marca `doc.evaluation.status='pending'`.
+- **Cola en Drive** `eval_queue/`: `evaluateAttempt` NO llama al modelo; solo
+  encola `{code, modelId, queuedAt}` y marca `evaluations[modelId].status='pending'`.
   Respuesta inmediata al admin: "Evaluación encolada (posición N)".
 - **Trigger time-driven** (Apps Script, cada 1 min — mínimo configurable con
   `EVAL_COOLDOWN_S`): toma el ítem más viejo de la cola, verifica que pasaron
-  ≥ `EVAL_COOLDOWN_S` desde la última llamada real a Groq (`lastGroqCallAt` en
-  una Script Property), llama al modelo, persiste en el intento y desencola.
+  ≥ `cooldownS` **del provider de ese ítem** desde su última llamada
+  (`lastCallAt` por provider en Script Properties — Groq 65 s; otro provider
+  con tier pago podría ser 0), llama al modelo, persiste y desencola.
 - **Tope de cola = 3**: si hay 3 pendientes, `evaluateAttempt` responde
   "Cola llena — espera a que termine una (~X min)" sin encolar. Evita que el
   admin sature ni acumule trabajo invisible.
-- **UX por estado** (`doc.evaluation.status`):
+- **UX por estado** (`evaluations[modelId].status`):
   `pending` → badge "En cola · posición N · ~N min" (polling cada 15 s o al
   reabrir el detalle); `ok` → panel de evaluación; `error` → badge rojo +
-  botón reintentar (re-encola). El botón "Evaluar con IA" muestra el estimado
-  de espera si la cola tiene ítems antes de confirmar.
+  botón reintentar (re-encola). El botón «Probar Evaluación» muestra el
+  estimado de espera si la cola tiene ítems antes de confirmar.
 - **Cooldown entre evaluaciones del mismo intento**: re-evaluar solo si
   `evaluatedAt` tiene > `EVAL_COOLDOWN_S` o el admin confirma el wait.
 - Sin `Utilities.sleep` largo: UrlFetchApp ~10 s por llamada + trigger por
@@ -226,17 +274,21 @@ Si aún no cabe → marcar `status:'error'` con `error:'prompt-too-large'`
 
 ## 7. Fases de implementación
 
-- **F1 — Backend**: `GROQ_API_KEY` en Script Properties + `callGroq_(prompt)` +
-  `evaluateAttempt_` + `ADMIN_.evaluateAttempt` + persistencia en doc + hoja.
-  Test en `test-quiz-db.js` con `callGroq_` mockeado.
-- **F2 — Admin UI**: botón evaluar, panel de evaluación, badge en tabla,
-  hoja «Evaluación» en el Excel.
-- **F3 — Endurecer**: re-evaluar solo con confirmación (machaca la anterior),
-  log de `error`, `expedited` cuando el intento no es interview (rechazar),
-  trim de `porPregunta` al Nº de preguntas del snapshot.
-- **(Opcional) F4**: evaluación automática al entregar (`submitExam` llama a
-  `evaluateAttempt_` en segundo plano vía `Utilities.sleep` no fiable → mejor:
-  el admin evalúa con 1 clic; no automático).
+- **F1 — Backend**: registro `EVAL_MODELS` + `GROQ_API_KEY` en Script
+  Properties + `callEvalModel_(modelId,prompt)` (adapter por provider) +
+  `evaluateAttempt` (encola) + trigger `processEvalQueue_` + persistencia en
+  `doc.evaluations[model]` + hoja «Evaluaciones». Test en `test-quiz-db.js`
+  con el adapter mockeado.
+- **F2 — Admin UI**: botón «Probar Evaluación» con menú de modelos, badge en
+  tabla, panel de evaluación etiquetado por modelo, hoja «Evaluación» en el
+  Excel (incluye nombre del modelo).
+- **F3 — Endurecer**: re-evaluar solo con confirmación (machaca la anterior
+  para ese modelo), log de `error`, rechazar si el intento no es interview,
+  completitud de `porPregunta` vs Nº de preguntas del snapshot.
+- **F4 (futuro)**: segundo provider real → comparación entre modelos en el
+  panel (consenso de nivel, preguntas donde discrepan).
+- **(Opcional) F5**: encolado automático al entregar (admin sigue pudiendo
+  disparar manual; no auto-evaluar sin revisión).
 
 ## Riesgos
 
