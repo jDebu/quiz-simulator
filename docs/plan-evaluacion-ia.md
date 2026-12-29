@@ -177,6 +177,53 @@ probes, redFlags, respuesta del candidato, tiempo en pantalla, ⚠ señales).
 - `test-groq-eval.js <md>` evalúa cualquiera de ellos y guarda
   `<nombre>.eval.json` + `<nombre>.compact.md`.
 
+### Hallazgo del lote (14 entrevistas reales)
+- **Groq cuenta `prompt + max_completion_tokens` contra el TPM**, no solo el
+  prompt: con `max_completion_tokens=8192` un prompt de 5.3k pedía ~8.1k → 413.
+  Fijar `max_completion_tokens: 3000` (los reportes reales salen en 2000-2600).
+- Con esa corrección + retry tras esperar 65 s, las 14 evaluaciones caben.
+- El script ya hace: si HTTP 413/429 → espera `RETRY_WAIT_S` (default 65) y
+  reintenta 1 vez.
+- `porPregunta` salió completo (20/20) en casi todas; en una omitió 2 — la
+  validación de completitud queda obligatoria en backend.
+
+## 6b. Anti-saturación: cola + cooldown (diseño)
+
+El free tier da ~1 evaluación por minuto. La evaluación **siempre es en segundo
+plano**: el admin nunca espera la respuesta del LLM en línea.
+
+- **Cola en Drive** `eval_queue/`: `evaluateAttempt` NO llama a Groq; solo
+  encola `{code, queuedAt}` y marca `doc.evaluation.status='pending'`.
+  Respuesta inmediata al admin: "Evaluación encolada (posición N)".
+- **Trigger time-driven** (Apps Script, cada 1 min — mínimo configurable con
+  `EVAL_COOLDOWN_S`): toma el ítem más viejo de la cola, verifica que pasaron
+  ≥ `EVAL_COOLDOWN_S` desde la última llamada real a Groq (`lastGroqCallAt` en
+  una Script Property), llama al modelo, persiste en el intento y desencola.
+- **Tope de cola = 3**: si hay 3 pendientes, `evaluateAttempt` responde
+  "Cola llena — espera a que termine una (~X min)" sin encolar. Evita que el
+  admin sature ni acumule trabajo invisible.
+- **UX por estado** (`doc.evaluation.status`):
+  `pending` → badge "En cola · posición N · ~N min" (polling cada 15 s o al
+  reabrir el detalle); `ok` → panel de evaluación; `error` → badge rojo +
+  botón reintentar (re-encola). El botón "Evaluar con IA" muestra el estimado
+  de espera si la cola tiene ítems antes de confirmar.
+- **Cooldown entre evaluaciones del mismo intento**: re-evaluar solo si
+  `evaluatedAt` tiene > `EVAL_COOLDOWN_S` o el admin confirma el wait.
+- Sin `Utilities.sleep` largo: UrlFetchApp ~10 s por llamada + trigger por
+  minuto = el flujo nunca bloquea al usuario.
+
+## 6c. Compactación adicional (segunda pasada)
+
+Si `chars/4` sigue > ~7000 tras la compactación estructural, recortar el
+**contenido** sin tocar respuestas del candidato:
+1. Quitar `goodSigns` por pregunta (los red flags + esperado bastan).
+2. Respuestas redundantes: las transcripciones reales repiten ideas —
+   normalizar whitespace, quitar relleno tipo "eh", "o sea", repeticiones
+   literales consecutivas. NUNCA resumir: se conserva lo literal.
+3. Último recurso: truncar `expectedAnswer` > ~1200 chars.
+Si aún no cabe → marcar `status:'error'` con `error:'prompt-too-large'`
+(el admin ve la causa, no un 413 opaco).
+
 ## 7. Fases de implementación
 
 - **F1 — Backend**: `GROQ_API_KEY` en Script Properties + `callGroq_(prompt)` +

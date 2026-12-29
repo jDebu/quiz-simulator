@@ -12,6 +12,7 @@ const KEY = process.env.GROQ_API_KEY
 if (!KEY) { console.error('Falta GROQ_API_KEY'); process.exit(1) }
 const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b'
 const mdFile = process.argv[2] || path.join(__dirname, '../../prompts/quiz-simulator/5JGJ-VDWP.md')
+if (mdFile.endsWith('.compact.md')) { console.error('Pasa el .md original, no el .compact.md'); process.exit(1) }
 const raw = fs.readFileSync(mdFile, 'utf8')
 
 /** Compacta el markdown para no reventar el TPM del free tier:
@@ -27,7 +28,29 @@ function compact(input) {
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
-const md = compact(raw)
+
+/** Pasada 2 si el tokenizer de Groq infla el texto (visto: ~40% más que o200k
+ *  en mds con muchas listas/saltos). Recorta guía, NUNCA respuestas. */
+function compact2(input) {
+  return input
+    .replace(/\*\*Pregunta:\*\*[^\n]*\n/g, '')           // el concepto ya la nombra
+    .replace(/\*\*Esperado \(senior\):\*\* ([\s\S]*?)(?=\n\n|\n\*\*|$)/g,
+      (m, t) => t.length > 700 ? `**Esperado (senior):** ${t.slice(0, 700)}…` : m)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+let md = compact(raw)
+if (tok(md) > 5400) md = compact2(md)
+
+function tok(s) {
+  try {
+    const { get_encoding } = require('@dqbd/tiktoken')
+    const enc = get_encoding('o200k_base')
+    const n = enc.encode(s).length
+    enc.free()
+    return n
+  } catch { return Math.round(s.length / 4) }
+}
 
 /* Conteo real de tokens: tiktoken (local, gratis). gpt-oss usa la familia o200k;
    en Apps Script no hay tokenizer — ahí se estima chars/4 y se deja margen. */
@@ -72,9 +95,12 @@ Devuelve SOLO un JSON con esta forma exacta:
                      "nota": "string", "senior": true } ]
 }`
 
-async function main() {
-  const t0 = Date.now()
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+const MAX_OUT = 3000 // las respuestas reales usan ~2000-2600; reservar menos baja el TPM "requested"
+const RETRY_WAIT_S = Number(process.env.RETRY_WAIT_S || 65)
+const sleep = s => new Promise(r => setTimeout(r, s * 1000))
+
+async function callGroq() {
+  return fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -85,9 +111,20 @@ async function main() {
       ],
       response_format: { type: 'json_object' },
       temperature: 0.2,
-      max_completion_tokens: 8192,
+      max_completion_tokens: MAX_OUT,
     }),
   })
+}
+
+async function main() {
+  const t0 = Date.now()
+  let res = await callGroq()
+  // 413/429 = TPM por minuto saturado: esperar ventana completa y reintentar 1 vez
+  if (res.status === 413 || res.status === 429) {
+    console.log(`⏳ HTTP ${res.status} (TPM) — esperando ${RETRY_WAIT_S}s y reintentando…`)
+    await sleep(RETRY_WAIT_S)
+    res = await callGroq()
+  }
   const elapsed = ((Date.now() - t0) / 1000).toFixed(1)
   const data = await res.json()
   if (!res.ok) { console.error('❌ HTTP', res.status, JSON.stringify(data).slice(0, 500)); process.exit(1) }
