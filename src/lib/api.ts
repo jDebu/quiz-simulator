@@ -44,7 +44,7 @@ export interface ExamPayload {
   submitted: boolean
   name: string
   quiz: { id: string; title: string; mode?: 'exam' | 'interview'; timeLimitMinutes: number; timePerQuestionSeconds?: number | null; noBack?: boolean; questionsPerExam: number; pointsPerQuestion: number; passingScore: number }
-  questions?: Pick<Question, 'id' | 'prompt' | 'options' | 'type' | 'concept'>[]
+  questions?: Pick<Question, 'id' | 'prompt' | 'options' | 'type' | 'concept' | 'items' | 'code' | 'image'>[]
   answers?: Record<string, string>
   /** Señales anti-trampas ya guardadas en el intento (al retomar) */
   signals?: AttemptSignal[]

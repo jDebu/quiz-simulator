@@ -81,16 +81,65 @@
 
         <p class="question-text">{{ currentQ.prompt }}</p>
 
-        <button
-          v-for="(opt, i) in currentQ.options"
-          :key="opt.id"
-          class="option-btn"
-          :class="{ selected: attempt.answers[currentQ.id] === opt.id }"
-          @click="selectAnswer(opt.id)"
-        >
-          <b>{{ 'ABCDE'[i] }}</b>
-          {{ opt.label }}
-        </button>
+        <!-- Bloque de código / diagrama (los [n] son los huecos que se responden abajo) -->
+        <pre v-if="currentQ.code" class="code-block">{{ currentQ.code }}</pre>
+        <img v-if="currentQ.image" :src="currentQ.image" class="q-image" alt="Imagen del enunciado" />
+
+        <!-- multi: varias opciones correctas (no avanza solo) -->
+        <template v-if="currentQ.type === 'multi'">
+          <button
+            v-for="opt in currentQ.options"
+            :key="opt.id"
+            class="option-btn"
+            :class="{ selected: pickedMulti.has(opt.id) }"
+            @click="toggleMulti(opt.id)"
+          >
+            <b :class="{ on: pickedMulti.has(opt.id) }">{{ pickedMulti.has(opt.id) ? '✓' : ' ' }}</b>
+            {{ opt.label }}
+          </button>
+          <p class="mu" style="font-size:13px">Selecciona todas las que apliquen. Usa «Siguiente» para continuar.</p>
+        </template>
+
+        <!-- group: sub-ítems single-choice (Yes/No, matching, huecos de código) -->
+        <template v-else-if="currentQ.type === 'group'">
+          <div v-for="(it, j) in currentQ.items" :key="it.id" class="group-item">
+            <p class="group-item-text"><span class="group-item-num">{{ j + 1 }}</span>{{ it.text }}</p>
+            <!-- Yes/No u opciones cortas → botones -->
+            <div v-if="it.options.length <= 3 && it.options.every(o => o.label.length <= 14)" class="group-opts">
+              <button
+                v-for="o in it.options"
+                :key="o.id"
+                class="chip-btn"
+                :class="{ selected: itemPick(it.id) === o.id }"
+                @click="pickItem(it.id, o.id)"
+              >{{ o.label }}</button>
+            </div>
+            <!-- Pool de matching o valores de código → select -->
+            <select
+              v-else
+              class="group-select"
+              :value="itemPick(it.id) ?? ''"
+              @change="pickItem(it.id, ($event.target as HTMLSelectElement).value)"
+            >
+              <option value="" disabled>Selecciona…</option>
+              <option v-for="o in it.options" :key="o.id" :value="o.id">{{ o.label }}</option>
+            </select>
+          </div>
+        </template>
+
+        <!-- mcq: una sola opción, avanza al marcar -->
+        <template v-else>
+          <button
+            v-for="(opt, i) in currentQ.options"
+            :key="opt.id"
+            class="option-btn"
+            :class="{ selected: attempt.answers[currentQ.id] === opt.id }"
+            @click="selectAnswer(opt.id)"
+          >
+            <b>{{ 'ABCDE'[i] }}</b>
+            {{ opt.label }}
+          </button>
+        </template>
 
         <div class="nav">
           <button v-if="!noBack" class="btn sec" :disabled="currentIndex === 0" @click="mcqPrev()">← Anterior</button>
@@ -115,7 +164,7 @@
           <button
             v-for="(q, i) in questions"
             :key="q.id"
-            :class="{ answered: attempt.answers[q.id] !== null, current: i === currentIndex }"
+            :class="{ answered: isAnswered(q.id), current: i === currentIndex }"
             @click="currentIndex = i"
             :aria-label="'Ir a pregunta ' + (i + 1)"
           >{{ i + 1 }}</button>
@@ -144,6 +193,7 @@
           <ul v-else>
             <li>Responde antes de que termine el tiempo.</li>
             <li>Al marcar una opción pasas a la siguiente pregunta.</li>
+            <li>En preguntas de varias respuestas o de varios enunciados, marca lo que corresponda y pulsa «Siguiente».</li>
             <li v-if="noBack">No puedes volver a preguntas anteriores.</li>
             <li v-else>Puedes volver y editar respuestas anteriores.</li>
             <li>Debes responder todas las preguntas para finalizar.</li>
@@ -238,10 +288,19 @@ async function copyLink() {
   setTimeout(() => { copied.value = false }, 2000)
 }
 
-/** Una respuesta cuenta: opción elegida (mcq) o texto no vacío (open). */
+/** Una respuesta cuenta: opción elegida (mcq), texto no vacío (open),
+ *  al menos 1 pick (multi) o todos los sub-ítems elegidos (group). */
 function isAnswered(qid: string): boolean {
   const v = attempt.value?.answers[qid]
-  return typeof v === 'string' ? v.trim().length > 0 : v != null
+  if (typeof v === 'string' && v.trim()) {
+    const q = questions.value.find(x => x.id === qid)
+    if (q?.type === 'group') {
+      const done = new Set(v.split(',').map(p => p.split(':')[0]))
+      return (q.items ?? []).every(it => done.has(it.id))
+    }
+    return true
+  }
+  return v != null
 }
 
 const answeredCount = computed(() => questions.value.filter(q => isAnswered(q.id)).length)
@@ -376,6 +435,41 @@ function selectAnswer(optionId: string) {
   if (currentIndex.value < questions.value.length - 1) {
     setTimeout(() => { currentIndex.value++ }, 220)
   }
+}
+
+/** multi: ids elegidos, ordenados por posición en options (formato "idA,idE"). */
+const pickedMulti = computed<Set<string>>(() => {
+  const q = currentQ.value
+  if (!q || q.type !== 'multi') return new Set()
+  return new Set(String(attempt.value?.answers[q.id] ?? '').split(',').filter(Boolean))
+})
+function toggleMulti(optionId: string) {
+  const q = currentQ.value
+  if (!store.attempt || result.value || !q || q.type !== 'multi') return
+  const cur = pickedMulti.value
+  const next = new Set(cur)
+  if (next.has(optionId)) next.delete(optionId); else next.add(optionId)
+  store.setAnswer(q.id, q.options.filter(o => next.has(o.id)).map(o => o.id).join(','))
+}
+
+/** group: lee/escribe el pick de un sub-ítem (formato "itemId:optId,..."). */
+function itemPick(itemId: string): string | null {
+  const q = currentQ.value
+  if (!q) return null
+  const pair = String(attempt.value?.answers[q.id] ?? '').split(',')
+    .find(p => p.split(':')[0] === itemId)
+  return pair ? pair.split(':')[1] : null
+}
+function pickItem(itemId: string, optionId: string) {
+  const q = currentQ.value
+  if (!store.attempt || result.value || !q || q.type !== 'group' || !optionId) return
+  const picks = new Map<string, string>()
+  String(attempt.value?.answers[q.id] ?? '').split(',').filter(Boolean).forEach(p => {
+    const [k, v] = p.split(':')
+    if (k && v) picks.set(k, v)
+  })
+  picks.set(itemId, optionId)
+  store.setAnswer(q.id, (q.items ?? []).filter(it => picks.has(it.id)).map(it => `${it.id}:${picks.get(it.id)}`).join(','))
 }
 
 /** mcq: navegación directa por índice (sin dots en modo noBack) */

@@ -439,6 +439,78 @@ t('compactEvalPrompt_: recorta guía, nunca respuestas', () => {
   assert.ok(c.includes('mi respuesta literal'), 'respuesta intacta')
 })
 
+/* ── Tipos nuevos: multi (varias correctas) y group (sub-ítems) ── */
+const oid = n => 'aaaaaaaa-0000-4000-8000-0000000000' + String(n).padStart(2, '0')
+const aiQuiz = {
+  id: 'ai901-test', title: 'AI-901 prueba tipos', entity: 'Test',
+  timeLimitMinutes: 10, questionsPerExam: 3, pointsPerQuestion: 1, passingScore: 3, published: true,
+  questions: [
+    { id: oid(1), prompt: 'mcq', explanation: '', isPinned: false, fixedPosition: null,
+      options: [{ id: oid(11), label: 'A', isCorrect: true }, { id: oid(12), label: 'B', isCorrect: false }] },
+    { id: oid(2), type: 'multi', prompt: 'elige 2', explanation: '', isPinned: false, fixedPosition: null,
+      options: [{ id: oid(21), label: 'A', isCorrect: true }, { id: oid(22), label: 'B', isCorrect: false }, { id: oid(23), label: 'C', isCorrect: true }] },
+    { id: oid(3), type: 'group', prompt: 'Yes/No', explanation: '', isPinned: false, fixedPosition: null, options: [],
+      items: [
+        { id: oid(31), text: 's1', options: [{ id: oid(311), label: 'Yes', isCorrect: true }, { id: oid(312), label: 'No', isCorrect: false }] },
+        { id: oid(32), text: 's2', options: [{ id: oid(321), label: 'Yes', isCorrect: false }, { id: oid(322), label: 'No', isCorrect: true }] },
+      ] },
+  ],
+}
+let aiQz, aiEx
+t('multi/group: saveQuiz valida y normaliza los tipos', () => {
+  const probe = (id, fn) => { const p = JSON.parse(JSON.stringify(aiQuiz)); p.id = id; fn(p); return p }
+  ok(call('saveQuiz', { quiz: probe('probe-multi-ok', p => { p.published = false }) }, adminTok), 'multi con 2 correctas OK')
+  fail(call('saveQuiz', { quiz: probe('probe-multi-1', p => { p.questions[1].options[0].isCorrect = false }) }, adminTok), /al menos 2/, 'multi con 1 correcta')
+  fail(call('saveQuiz', { quiz: probe('probe-item-0', p => { p.questions[2].items[0].options[0].isCorrect = false }) }, adminTok), /1 opción correcta/, 'ítem sin correcta')
+  aiQz = ok(call('saveQuiz', { quiz: aiQuiz }, adminTok), 'saveQuiz ai').quiz
+  assert.strictEqual(aiQz.questions[1].type, 'multi')
+  assert.strictEqual(aiQz.questions[2].type, 'group')
+  assert.strictEqual(aiQz.questions[2].items.length, 2)
+})
+
+t('multi/group: startExam no filtra isCorrect en items ni opciones', () => {
+  aiEx = ok(call('startExam', { quizId: aiQz.id, name: 'Test AI' }), 'start ai')
+  assert.strictEqual(aiEx.questions.length, 3)
+  assert.ok(!JSON.stringify(aiEx.questions).includes('isCorrect'), 'sin isCorrect')
+  const gq = aiEx.questions.find(q => q.type === 'group')
+  assert.ok(gq && gq.items.length === 2 && gq.items[0].options.length === 2, 'items seguros')
+})
+
+t('multi/group: calificación por unidades (item=1pt, multi aciertos−errores)', () => {
+  const doc = JSON.parse([...files.values()].find(f => f.name === aiEx.code + '.json').content)
+  const mcqQ = doc.snapshot.find(q => !q.type || q.type === 'mcq')
+  const mulQ = doc.snapshot.find(q => q.type === 'multi')
+  const grpQ = doc.snapshot.find(q => q.type === 'group')
+  assert.strictEqual(doc.maxScore, 5, '1 mcq + 2 multi + 2 items = 5 unidades')
+  const answers = {}
+  answers[mcqQ.id] = mcqQ.options.find(o => o.isCorrect).id                    // +1
+  answers[mulQ.id] = mulQ.options.filter(o => o.isCorrect).map(o => o.id).join(',') // +2
+  const [i1, i2] = grpQ.items
+  answers[grpQ.id] = [i1.id + ':' + i1.options.find(o => o.isCorrect).id,      // +1
+                      i2.id + ':' + i2.options.find(o => !o.isCorrect).id].join(',') // +0 (incorrecta)
+  const r = ok(call('submitExam', { code: aiEx.code, answers, reason: 'manual' }), 'submit ai').result
+  assert.strictEqual(r.maxScore, 5)
+  assert.strictEqual(r.score, 4)
+  assert.strictEqual(r.correctCount, 4)
+  assert.strictEqual(r.incorrectCount, 1)
+  assert.strictEqual(r.unansweredCount, 0)
+})
+
+t('multi: pick incorrecto resta (piso 0) y sin picks cuenta sin responder', () => {
+  const e2 = ok(call('startExam', { quizId: aiQz.id, name: 'Test AI 2' }), 'start ai2')
+  const doc = JSON.parse([...files.values()].find(f => f.name === e2.code + '.json').content)
+  const mulQ = doc.snapshot.find(q => q.type === 'multi')
+  const answers = {}
+  answers[mulQ.id] = [mulQ.options.find(o => o.isCorrect).id, mulQ.options.find(o => !o.isCorrect).id].join(',')
+  const r = ok(call('submitExam', { code: e2.code, answers, reason: 'manual' }), 'submit ai2').result
+  assert.strictEqual(r.correctCount, 0, '1 acierto − 1 error = 0')
+  assert.strictEqual(r.incorrectCount, 2, 'las 2 correctas no logradas cuentan incorrectas')
+  assert.strictEqual(r.unansweredCount, 3, 'mcq + 2 items sin responder')
+  ok(call('setPublished', { id: aiQz.id, published: false }, adminTok), 'despublicar ai')
+  ok(call('deleteQuiz', { id: aiQz.id }, adminTok), 'delete ai')
+  ok(call('deleteQuiz', { id: 'probe-multi-ok' }, adminTok), 'delete probe')
+})
+
 t('deleteQuiz / setPublished', () => {
   const un = ok(call('setPublished', { id: quiz.id, published: false }, adminTok), 'despublicar').quiz
   assert.strictEqual(un.published, false)

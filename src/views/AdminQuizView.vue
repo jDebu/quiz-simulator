@@ -130,10 +130,16 @@
                 <td>{{ item.i + 1 }}</td>
                 <td>
                   {{ item.q.prompt.slice(0, 80) }}{{ item.q.prompt.length > 80 ? '…' : '' }}
-                  <div class="mu">{{ item.q.options.length }} opciones</div>
+                  <div class="mu">
+                    {{ item.q.type === 'group' ? (item.q.items?.length ?? 0) + ' sub-ítems'
+                      : item.q.type === 'multi' ? item.q.options.length + ' opciones (multi)'
+                      : item.q.options.length + ' opciones' }}
+                  </div>
                 </td>
                 <td style="color:var(--ok)">
-                  {{ item.q.options.find(o => o.isCorrect)?.label ?? '—' }}
+                  {{ item.q.type === 'group' ? 'por sub-ítem'
+                    : item.q.type === 'multi' ? item.q.options.filter(o => o.isCorrect).length + ' correctas'
+                    : item.q.options.find(o => o.isCorrect)?.label ?? '—' }}
                 </td>
                 <td>
                   <span v-if="item.q.isPinned || item.q.fixedPosition !== null" class="badge ok">Fija</span>
@@ -183,6 +189,12 @@
         <br><span style="font-weight:400">Podés guardar de todos modos si es una pregunta distinta.</span>
       </div>
 
+      <div v-if="qModal.structured" style="margin-top:14px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;font-size:13px">
+        <b>Pregunta {{ qModal.structured === 'multi' ? 'de multi-selección' : 'compuesta (sub-ítems)' }}</b><br>
+        Sus opciones y respuestas se definen en el seed/JSON y no se pueden editar desde aquí.
+        Solo puedes cambiar el enunciado, la explicación y las marcas de posición/fija.
+      </div>
+      <template v-else>
       <label style="margin-top:14px">Opciones (marca la correcta)</label>
       <div v-for="(opt, i) in qModal.options" :key="i" style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
         <input type="radio" name="correct" :value="i" v-model="qModal.correctIndex" :aria-label="'Correcta ' + 'ABCDE'[i]" />
@@ -194,6 +206,7 @@
       <button class="btn sec sm" :disabled="qModal.options.length >= 5" @click="addOpt" style="margin-top:4px">
         + Agregar opción
       </button>
+      </template>
 
       <div class="form-grid" style="margin-top:16px">
         <div>
@@ -442,6 +455,8 @@ interface QModal {
   isPinned: boolean
   fixedPosition: number | null
   explanation: string
+  /** 'multi' | 'group' | '' — las estructuradas no se editan con este modal */
+  structured: string
 }
 
 const qModal = reactive<QModal>({
@@ -453,6 +468,7 @@ const qModal = reactive<QModal>({
   isPinned: false,
   fixedPosition: null,
   explanation: '',
+  structured: '',
 })
 
 const qErr = ref<Record<string, string>>({})
@@ -462,7 +478,7 @@ function openQuestion(id: string | null) {
   if (id === null) {
     Object.assign(qModal, {
       open: true, id: null, prompt: '', options: [{ label: '' }, { label: '' }],
-      correctIndex: 0, isPinned: false, fixedPosition: null, explanation: '',
+      correctIndex: 0, isPinned: false, fixedPosition: null, explanation: '', structured: '',
     })
   } else {
     const q = quiz.questions.find(q => q.id === id)!
@@ -474,6 +490,8 @@ function openQuestion(id: string | null) {
       isPinned: q.isPinned,
       fixedPosition: q.fixedPosition,
       explanation: q.explanation,
+      // 'multi'/'group' no se editan aquí: el modal asume 1 sola correcta
+      structured: q.type === 'multi' || q.type === 'group' ? q.type : '',
     })
   }
 }
@@ -492,26 +510,35 @@ async function saveQuestion() {
   const e: Record<string, string> = {}
   const opts = qModal.options.map(o => o.label.trim())
   if (!qModal.prompt.trim()) e.prompt = 'El enunciado es obligatorio.'
-  if (opts.some(l => !l)) e.options = 'Completa todas las opciones o quita las vacías.'
-  else if (new Set(opts.map(l => l.toLowerCase())).size < opts.length) e.options = 'Hay opciones repetidas.'
+  if (!qModal.structured) {
+    if (opts.some(l => !l)) e.options = 'Completa todas las opciones o quita las vacías.'
+    else if (new Set(opts.map(l => l.toLowerCase())).size < opts.length) e.options = 'Hay opciones repetidas.'
+  }
   const isPinned = qModal.isPinned || qModal.fixedPosition !== null
   const others = quiz.questions.filter(q => q.id !== qModal.id && (q.isPinned || q.fixedPosition !== null)).length
   if (isPinned && others + 1 > quiz.questionsPerExam) e.pinned = `El examen lleva ${quiz.questionsPerExam} preguntas y ya hay ${others} fijas o con posición.`
   qErr.value = e
   if (Object.keys(e).length) return
 
-  const options: Option[] = opts.map((label, i) => ({
-    id: newId(),
-    label,
-    isCorrect: i === qModal.correctIndex,
-  }))
-
-  const qData: Omit<Question, 'id'> = {
-    prompt: qModal.prompt.trim(),
-    options,
-    explanation: qModal.explanation.trim(),
-    isPinned,
-    fixedPosition: qModal.fixedPosition,
+  let qData: Omit<Question, 'id'>
+  if (qModal.structured) {
+    // multi/group: solo enunciado, explicación y marca — se conservan options/items
+    const orig = quiz.questions.find(q => q.id === qModal.id)!
+    qData = { ...orig, prompt: qModal.prompt.trim(), explanation: qModal.explanation.trim(), isPinned, fixedPosition: qModal.fixedPosition }
+    delete (qData as { id?: string }).id
+  } else {
+    const options: Option[] = opts.map((label, i) => ({
+      id: newId(),
+      label,
+      isCorrect: i === qModal.correctIndex,
+    }))
+    qData = {
+      prompt: qModal.prompt.trim(),
+      options,
+      explanation: qModal.explanation.trim(),
+      isPinned,
+      fixedPosition: qModal.fixedPosition,
+    }
   }
 
   try {

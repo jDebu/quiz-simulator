@@ -396,7 +396,6 @@ function cleanQuiz_(q) {
     if (!(tps >= 15 && tps <= 3600)) throw new Error('Segundos por pregunta: debe estar entre 15 y 3600')
     out.timePerQuestionSeconds = tps
   }
-  if (mode === 'exam' && out.passingScore > out.questionsPerExam * out.pointsPerQuestion) throw new Error('El mínimo supera el puntaje máximo')
   const src = Array.isArray(q.questions) ? q.questions : []
   if (src.length > CFG.MAX_QUESTIONS) throw new Error('Máximo ' + CFG.MAX_QUESTIONS + ' preguntas por quiz')
   const seenQ = {}
@@ -408,7 +407,7 @@ function cleanQuiz_(q) {
     seenQ[qid] = 1
     const prompt = str_(x && x.prompt, 2000)
     if (!prompt) throw new Error(n + 'enunciado vacío')
-    const qtype = x && x.type === 'open' ? 'open' : 'mcq'
+    const qtype = ['open', 'multi', 'group'].indexOf(x && x.type) >= 0 ? x.type : 'mcq'
     let fp = x.fixedPosition == null || x.fixedPosition === '' ? null : Math.floor(Number(x.fixedPosition))
     if (fp !== null && !(fp >= 1 && fp <= out.questionsPerExam)) throw new Error(n + 'posición fuera del rango del examen')
     if (fp !== null) { if (seenPos[fp]) throw new Error(n + 'la posición ' + fp + ' ya está ocupada'); seenPos[fp] = 1 }
@@ -434,6 +433,34 @@ function cleanQuiz_(q) {
       return
     }
 
+    if (qtype === 'group') {
+      // Pregunta compuesta: sub-ítems single-choice (Yes/No, matching, huecos de código)
+      const rawItems = x && Array.isArray(x.items) ? x.items : []
+      if (rawItems.length < 1 || rawItems.length > 10) throw new Error(n + 'debe tener de 1 a 10 sub-ítems')
+      const seenI = {}
+      const items = rawItems.map(function (it, j) {
+        const t = str_(it && it.text, 1000)
+        if (!t) throw new Error(n + 'sub-ítem ' + (j + 1) + ' sin texto')
+        let iid = it && it.id ? String(it.id) : Utilities.getUuid()
+        if (!CFG.ID_RE.test(iid) || seenI[iid]) iid = Utilities.getUuid()
+        seenI[iid] = 1
+        const seenO = {}
+        const iopts = (Array.isArray(it && it.options) ? it.options : []).map(function (o) {
+          let oid = o && o.id ? String(o.id) : Utilities.getUuid()
+          if (!CFG.ID_RE.test(oid) || seenO[oid]) oid = Utilities.getUuid()
+          seenO[oid] = 1
+          const label = str_(o && o.label, 500)
+          if (!label) throw new Error(n + 'opción vacía en sub-ítem ' + (j + 1))
+          return { id: oid, label: label, isCorrect: !!(o && o.isCorrect) }
+        })
+        if (iopts.length < 2 || iopts.length > CFG.MAX_OPTIONS) throw new Error(n + 'sub-ítem ' + (j + 1) + ' debe tener de 2 a ' + CFG.MAX_OPTIONS + ' opciones')
+        if (iopts.filter(function (o) { return o.isCorrect }).length !== 1) throw new Error(n + 'sub-ítem ' + (j + 1) + ' debe tener 1 opción correcta')
+        return { id: iid, text: t, options: iopts }
+      })
+      out.questions.push({ id: qid, type: 'group', prompt: prompt, explanation: str_(x.explanation, 2000), isPinned: pinned, fixedPosition: fp, options: [], items: items, code: str_(x.code, 6000), image: str_(x.image, 500) })
+      return
+    }
+
     const rawOpts = x && Array.isArray(x.options) ? x.options : []
     if (rawOpts.length < 2 || rawOpts.length > CFG.MAX_OPTIONS) throw new Error(n + 'debe tener de 2 a ' + CFG.MAX_OPTIONS + ' opciones')
     const seenO = {}
@@ -445,9 +472,22 @@ function cleanQuiz_(q) {
       if (!label) throw new Error(n + 'opción vacía')
       return { id: oid, label: label, isCorrect: !!(o && o.isCorrect) }
     })
-    if (options.filter(function (o) { return o.isCorrect }).length !== 1) throw new Error(n + 'debe tener exactamente 1 opción correcta')
-    out.questions.push({ id: qid, prompt: prompt, explanation: str_(x.explanation, 2000), isPinned: pinned, fixedPosition: fp, options: options })
+    const nCorrect = options.filter(function (o) { return o.isCorrect }).length
+    if (qtype === 'multi') {
+      // Multi-selección: ≥2 correctas; cada acierto suma 1 punto, cada error resta 1 (mín. 0)
+      if (nCorrect < 2) throw new Error(n + 'multi-selección necesita al menos 2 opciones correctas')
+      out.questions.push({ id: qid, type: 'multi', prompt: prompt, explanation: str_(x.explanation, 2000), isPinned: pinned, fixedPosition: fp, options: options, code: str_(x.code, 6000), image: str_(x.image, 500) })
+      return
+    }
+    if (nCorrect !== 1) throw new Error(n + 'debe tener exactamente 1 opción correcta')
+    out.questions.push({ id: qid, prompt: prompt, explanation: str_(x.explanation, 2000), isPinned: pinned, fixedPosition: fp, options: options, code: str_(x.code, 6000), image: str_(x.image, 500) })
   })
+  if (mode === 'exam' && out.questions.length >= out.questionsPerExam) {
+    // Máximo posible: las unidades de las preguntas con más unidades que quepan en el examen
+    const topUnits = out.questions.map(unitsOf_).sort(function (a, b) { return b - a }).slice(0, out.questionsPerExam)
+    const maxPossible = topUnits.reduce(function (s, u) { return s + u }, 0) * out.pointsPerQuestion
+    if (out.passingScore > maxPossible) throw new Error('El mínimo supera el puntaje máximo')
+  }
   return out
 }
 
@@ -506,6 +546,13 @@ function shuffle_(arr) {
   return a
 }
 
+/** Unidades calificables de una pregunta: group = sub-ítems, multi = nº de correctas, resto = 1. */
+function unitsOf_(q) {
+  if (q.type === 'group') return (q.items || []).length
+  if (q.type === 'multi') return q.options.filter(function (o) { return o.isCorrect }).length
+  return 1
+}
+
 /** Mismo algoritmo que drawQuestions() del cliente: posiciones fijas → fijas aleatorias → resto. */
 function draw_(quiz) {
   const n = quiz.questionsPerExam
@@ -523,9 +570,23 @@ function draw_(quiz) {
 
 /** Lo que ve el postulante: NUNCA la clave ni la guía de evaluación. */
 function safeQuestions_(doc) {
+  const safeOpts = function (opts) { return (opts || []).map(function (o) { return { id: o.id, label: o.label } }) }
   return doc.snapshot.map(function (q) {
     if (q.type === 'open') return { id: q.id, type: 'open', prompt: q.prompt, concept: q.concept, options: [] }
-    return { id: q.id, prompt: q.prompt, options: q.options.map(function (o) { return { id: o.id, label: o.label } }) }
+    if (q.type === 'group') {
+      return {
+        id: q.id, type: 'group', prompt: q.prompt, code: q.code || '', image: q.image || '',
+        options: [],
+        items: (q.items || []).map(function (it) {
+          return { id: it.id, text: it.text, options: safeOpts(it.options) }
+        }),
+      }
+    }
+    return {
+      id: q.id, type: q.type === 'multi' ? 'multi' : 'mcq', prompt: q.prompt,
+      code: q.code || '', image: q.image || '',
+      options: safeOpts(q.options),
+    }
   })
 }
 
@@ -615,7 +676,7 @@ function startExam_(b) {
     mode: quiz.mode || 'exam', timePerQuestionSeconds: quiz.timePerQuestionSeconds || null, noBack: !!quiz.noBack,
     startedAt: new Date(now).toISOString(), expiresAt: new Date(now + totalMs).toISOString(),
     timeLimitMinutes: quiz.timeLimitMinutes, pointsPerQuestion: quiz.pointsPerQuestion, passingScore: quiz.passingScore,
-    maxScore: quiz.questionsPerExam * quiz.pointsPerQuestion,
+    maxScore: drawn.reduce(function (s, q) { return s + unitsOf_(q) }, 0) * quiz.pointsPerQuestion,
     snapshot: drawn, answers: {}, signals: [], qTimes: {}, submittedAt: null, result: null,
   }
   writeJson_(sub_('intentos'), doc.code + '.json', doc)
@@ -647,6 +708,26 @@ function cleanAnswers_(doc, raw) {
     if (q.type === 'open') {
       // Respuesta de texto libre (escrita o dictada por voz)
       if (typeof v === 'string' && v.trim()) out[q.id] = v.slice(0, 20000)
+    } else if (q.type === 'multi') {
+      // "idA,idE" → valida cada id contra las opciones y ordena por posición
+      if (typeof v !== 'string' || !v.trim()) return
+      const picked = v.split(',')
+      const ok = q.options.filter(function (o) { return picked.indexOf(o.id) >= 0 }).map(function (o) { return o.id })
+      if (ok.length) out[q.id] = ok.join(',')
+    } else if (q.type === 'group') {
+      // "itemId:optId,itemId:optId" → un optId válido por ítem
+      if (typeof v !== 'string' || !v.trim()) return
+      const picks = {}
+      v.split(',').forEach(function (pair) {
+        const kv = pair.split(':')
+        if (kv.length === 2) picks[kv[0]] = kv[1]
+      })
+      const kept = []
+      ;(q.items || []).forEach(function (it) {
+        const oid = picks[it.id]
+        if (oid && it.options.some(function (o) { return o.id === oid })) kept.push(it.id + ':' + oid)
+      })
+      if (kept.length) out[q.id] = kept.join(',')
     } else if (v && q.options.some(function (o) { return o.id === v })) {
       out[q.id] = v
     }
@@ -743,6 +824,36 @@ function finalize_(code, rawAnswers, reason, rawSignals, rawQTimes) {
         const txt = typeof doc.answers[q.id] === 'string' ? doc.answers[q.id].trim() : ''
         if (txt) answered++; else unanswered++
         detail.push([doc.code, doc.name, doc.quizId, i + 1, q.id, q.prompt, txt, '', txt ? 'abierta' : 'sin responder'])
+        return
+      }
+      if (q.type === 'group') {
+        // Cada sub-ítem es una unidad calificable (1 punto c/u)
+        const picks = {}
+        String(doc.answers[q.id] || '').split(',').forEach(function (pair) {
+          const kv = pair.split(':')
+          if (kv.length === 2) picks[kv[0]] = kv[1]
+        })
+        ;(q.items || []).forEach(function (it, j) {
+          const chosen = it.options.filter(function (o) { return o.id === picks[it.id] })[0]
+          const right = it.options.filter(function (o) { return o.isCorrect })[0]
+          let res = 'sin responder'
+          if (chosen) { if (chosen.isCorrect) { correct++; res = 'correcta' } else { incorrect++; res = 'incorrecta' } } else unanswered++
+          detail.push([doc.code, doc.name, doc.quizId, (i + 1) + '.' + (j + 1), it.id, it.text, chosen ? chosen.label : '', right.label, res])
+        })
+        return
+      }
+      if (q.type === 'multi') {
+        // Unidad = cada opción correcta: +1 por acierto, −1 por error (piso 0)
+        const picked = String(doc.answers[q.id] || '').split(',').filter(Boolean)
+        const rights = q.options.filter(function (o) { return o.isCorrect })
+        const hits = rights.filter(function (o) { return picked.indexOf(o.id) >= 0 }).length
+        const wrongPicks = q.options.filter(function (o) { return !o.isCorrect && picked.indexOf(o.id) >= 0 }).length
+        const earn = Math.max(0, hits - wrongPicks)
+        if (!picked.length) unanswered += rights.length
+        else { correct += earn; incorrect += rights.length - earn }
+        const selLabels = q.options.filter(function (o) { return picked.indexOf(o.id) >= 0 }).map(function (o) { return o.label }).join(' + ')
+        const res = !picked.length ? 'sin responder' : earn === rights.length ? 'correcta' : earn === 0 ? 'incorrecta' : 'parcial (' + earn + '/' + rights.length + ')'
+        detail.push([doc.code, doc.name, doc.quizId, i + 1, q.id, q.prompt, selLabels, rights.map(function (o) { return o.label }).join(' + '), res])
         return
       }
       const chosen = q.options.filter(function (o) { return o.id === doc.answers[q.id] })[0]

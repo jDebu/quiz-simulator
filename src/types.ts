@@ -4,7 +4,16 @@ export interface Option {
   isCorrect: boolean
 }
 
-export type QuestionType = 'mcq' | 'open'
+export type QuestionType = 'mcq' | 'open' | 'multi' | 'group'
+
+/** Sub-ítem de una pregunta 'group' (afirmación Yes/No, target de matching,
+ *  hueco de código). Cada uno es single-choice y vale 1 punto. */
+export interface QuestionItem {
+  id: string
+  /** Afirmación o target: "An AI agent uses a model…", "Voicemail recordings (WAV)" */
+  text: string
+  options: Option[]
+}
 
 /** Repregunta sugerida para el entrevistador (preguntas abiertas) */
 export interface OpenProbe {
@@ -17,10 +26,18 @@ export interface OpenProbe {
 
 export interface Question {
   id: string
-  /** 'mcq' (default) = opción múltiple; 'open' = respuesta de texto libre (entrevista) */
+  /** 'mcq' (default) = 1 correcta; 'multi' = varias correctas;
+   * 'group' = sub-ítems single-choice (Yes/No, matching, huecos);
+   * 'open' = texto libre (entrevista) */
   type?: QuestionType
   prompt: string
   options: Option[]
+  /** Solo 'group': sub-ítems a evaluar (cada uno con sus opciones) */
+  items?: QuestionItem[]
+  /** Bloque de código/diagrama mostrado bajo el enunciado (huecos como [1], [2]) */
+  code?: string
+  /** Placeholder para adjuntar una captura/imagen del enunciado (URL o data URI) */
+  image?: string
   explanation: string
   isPinned: boolean
   fixedPosition: number | null

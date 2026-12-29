@@ -1,0 +1,2154 @@
+{
+  "id": "ai-901-azure-fundamentals",
+  "title": "Microsoft Azure AI-901 — AI Fundamentals (Foundry)",
+  "entity": "Microsoft Certification Practice",
+  "timeLimitMinutes": 60,
+  "questionsPerExam": 52,
+  "pointsPerQuestion": 1,
+  "passingScore": 57,
+  "published": false,
+  "questions": [
+    {
+      "id": "57a7bd6e-4ef7-5392-a31f-88939bd31647",
+      "type": "mcq",
+      "prompt": "You are using the Azure Speech SDK to develop a Python application that supports real-time spoken conversations. Which Azure Speech class should you use to configure the connection to the Azure Speech service?",
+      "options": [
+        {
+          "id": "bc79af9e-4d0f-50c0-a311-8dc7c6de8e4a",
+          "label": "AudioOutputConfig",
+          "isCorrect": false
+        },
+        {
+          "id": "67f6a63f-5728-538b-a287-086e6456ede3",
+          "label": "SpeechSynthesizer",
+          "isCorrect": false
+        },
+        {
+          "id": "3eb4e42f-b6ab-56f2-ad01-7b77282f2dee",
+          "label": "AudioConfig",
+          "isCorrect": false
+        },
+        {
+          "id": "5e1c210b-cc53-5150-a906-652d486da286",
+          "label": "SpeechConfig",
+          "isCorrect": true
+        }
+      ],
+      "explanation": "SpeechConfig sets up the service connection (subscription key, region). AudioConfig/AudioOutputConfig configure audio sources/outputs; SpeechSynthesizer performs TTS.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "b401d888-407a-5c0f-ac8c-4d686db86240",
+      "type": "mcq",
+      "prompt": "You need to create an AI agent in Microsoft Foundry that follows a specific role and behavior when responding to users. What should you configure?",
+      "options": [
+        {
+          "id": "97da0c1d-d26c-5e6f-a63c-49d92fc488e8",
+          "label": "system instructions",
+          "isCorrect": true
+        },
+        {
+          "id": "a7d92f32-878b-5720-a4d8-9340b57b90eb",
+          "label": "temperature",
+          "isCorrect": false
+        },
+        {
+          "id": "5b4d5741-4e2f-5e47-af7d-2672b9b1d9ed",
+          "label": "tokens per minute (TPM)",
+          "isCorrect": false
+        },
+        {
+          "id": "a943f58d-cce2-5e9d-a5b4-27ce0e5376c4",
+          "label": "max completion tokens",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "System instructions define the agent's role and behavior. Temperature controls randomness; TPM and max tokens are capacity parameters.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "e3c0d98e-ba83-5820-a4af-aff76a83367a",
+      "type": "mcq",
+      "prompt": "You are developing a web app that processes invoices to calculate expenses. You need to extract structured fields, including nested values, from the invoices by using a defined schema. What should you use?",
+      "options": [
+        {
+          "id": "4c54a044-616d-57d1-a8b5-f6b7926cbbc2",
+          "label": "an optical character recognition (OCR)-only document processing pipeline",
+          "isCorrect": false
+        },
+        {
+          "id": "18a3997c-a1e3-5635-ad9e-435b54dd5194",
+          "label": "a transcription workflow in Azure Speech in Foundry Tools",
+          "isCorrect": false
+        },
+        {
+          "id": "b07921a9-7869-5d85-a9db-fd36ae10d04c",
+          "label": "an analyzer in Azure Content Understanding in Foundry Tools",
+          "isCorrect": true
+        },
+        {
+          "id": "b3155286-af47-5ab3-ab0d-aca8401ba030",
+          "label": "an Azure AI Search service",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Content Understanding analyzers extract structured (incl. nested) fields using a schema. OCR-only lacks schema semantics; Speech is for audio; AI Search is for indexing.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "8392b14b-475b-586a-aa2d-518fc6c308f4",
+      "type": "mcq",
+      "prompt": "You need to build an AI solution that produces new product images based on written descriptions provided by users. Which AI workload should you use?",
+      "options": [
+        {
+          "id": "7edbed1a-4524-5971-af60-e27dba58d5b4",
+          "label": "image analysis",
+          "isCorrect": false
+        },
+        {
+          "id": "342c1a65-dc1a-5a73-ae07-0074bc66a8ff",
+          "label": "image generation",
+          "isCorrect": true
+        },
+        {
+          "id": "44ad6ab3-4ebe-53a0-a290-975994c7c5ff",
+          "label": "object detection",
+          "isCorrect": false
+        },
+        {
+          "id": "aa89a2ce-ff19-5e08-a813-988364391978",
+          "label": "optical character recognition (OCR)",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Image generation creates new images from text prompts. Analysis/OCR extract info from existing images; object detection locates objects.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "2e945b97-2353-510f-a349-9a187eec6913",
+      "type": "mcq",
+      "prompt": "You have a Microsoft Foundry project that has a generative AI model deployment. You need to ensure that responses generated by the model minimize costs and remain within a defined length. Which parameter should you configure?",
+      "options": [
+        {
+          "id": "e8381d4f-0220-5439-a2d6-892c27c2bc56",
+          "label": "Top P",
+          "isCorrect": false
+        },
+        {
+          "id": "c7af1663-0ec1-51d2-ae00-b63bb0b01360",
+          "label": "Temperature",
+          "isCorrect": false
+        },
+        {
+          "id": "3f81b8d5-6ce7-5fbb-aece-2814a6cbe367",
+          "label": "Max Completion Tokens",
+          "isCorrect": true
+        },
+        {
+          "id": "3bfab472-c850-5dda-a847-4e9935fb974d",
+          "label": "Model version settings",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Max Completion Tokens caps response length, directly controlling cost and length. Temperature/TopP affect randomness, not length.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "c7f79829-8e6d-5372-a310-d63d7778e26f",
+      "type": "mcq",
+      "prompt": "Your company processes customer support emails. You need to implement an AI solution that automatically identifies mentions of people, organizations, and locations in the emails. Which text analysis technique should you use?",
+      "options": [
+        {
+          "id": "d2ee10b1-a44f-5175-a03d-f04fa00abac2",
+          "label": "Named Entity Recognition (NER)",
+          "isCorrect": true
+        },
+        {
+          "id": "24ca965d-c6dc-51d4-a1ad-02dd63bdbcec",
+          "label": "key phrase extraction",
+          "isCorrect": false
+        },
+        {
+          "id": "c5bc14e4-fb3c-59db-a992-615191e872a0",
+          "label": "sentiment analysis",
+          "isCorrect": false
+        },
+        {
+          "id": "a3c75915-391c-54e2-ada0-67cfa3895054",
+          "label": "summarization",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "NER identifies entities like people, organizations, and locations. Key phrases extract topics; sentiment detects tone; summarization condenses text.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "2944d695-878f-5387-aad0-a2e159976446",
+      "type": "mcq",
+      "prompt": "You need to build an AI solution that generates marketing email drafts based on a short description of a product and its target audience. Which AI workload should you use?",
+      "options": [
+        {
+          "id": "dc79fd19-8598-50d7-a728-a161f9c93e5d",
+          "label": "speech recognition",
+          "isCorrect": false
+        },
+        {
+          "id": "039d7dee-e1a2-5ae1-a418-ff5ceddd0590",
+          "label": "text classification",
+          "isCorrect": false
+        },
+        {
+          "id": "d27ca4fd-6563-5ab7-a233-19eb06a190f1",
+          "label": "generative AI",
+          "isCorrect": true
+        },
+        {
+          "id": "9d172398-e7ec-5d23-a069-e15c46d2a8cd",
+          "label": "computer vision",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Generating new content (email drafts) is the hallmark of generative AI. Classification/recognition/vision don't create text.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "449cf87f-6089-5aec-ab86-74d3785e770e",
+      "type": "mcq",
+      "prompt": "You are developing an AI-powered customer support application. Which task is an example of the Microsoft responsible AI principle of inclusiveness?",
+      "options": [
+        {
+          "id": "db9d7b18-eca8-5d87-adbb-930fb683a8d4",
+          "label": "Encrypt stored customer data and restrict access by using role-based controls.",
+          "isCorrect": false
+        },
+        {
+          "id": "a400a751-de90-5ce8-a765-bf4e8e7ea635",
+          "label": "Evaluate model outputs across demographic groups to reduce bias.",
+          "isCorrect": false
+        },
+        {
+          "id": "fa1d01d3-3669-5e63-a2b8-9dced259d5af",
+          "label": "Design the interface to support multiple languages and screen readers.",
+          "isCorrect": true
+        },
+        {
+          "id": "cfea9d2c-d74e-5c6f-ad37-6710e451d70f",
+          "label": "Provide explanations about how predictions are generated.",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Inclusiveness = accessible and effective for all users: multiple languages + screen readers. A=privacy/security, B=fairness, D=transparency.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "0047d070-54ba-5a46-a17b-7dfde0537a94",
+      "type": "mcq",
+      "prompt": "You have a Microsoft Foundry project that contains a generative AI model deployment. You test the model by using the Foundry playground. You need to develop an application that sends requests to the deployed model. Which information must the application include to call the model?",
+      "options": [
+        {
+          "id": "5bb497d1-e23b-522f-ac81-70468d36fc5f",
+          "label": "The exported playground session history",
+          "isCorrect": false
+        },
+        {
+          "id": "cf6198b6-bfad-5818-a151-d0a3cf4eca41",
+          "label": "The model training dataset",
+          "isCorrect": false
+        },
+        {
+          "id": "68115f47-9bf4-50dd-ac7d-955707b2c5b4",
+          "label": "The Foundry project display name",
+          "isCorrect": false
+        },
+        {
+          "id": "c19e0733-de42-5a78-af61-d0d489fda72e",
+          "label": "The model endpoint and authentication credentials",
+          "isCorrect": true
+        }
+      ],
+      "explanation": "Any API call needs WHERE (endpoint) and HOW TO AUTH (credentials). Playground history and training data don't provide connectivity.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "762318ae-e542-5bd4-ac35-7a57349bf6ae",
+      "type": "mcq",
+      "prompt": "You have a Microsoft Foundry project that contains an agent named Agent1. You need to ensure that Agent1 always calls an Azure function when the agent responds to user input. To what should you set tool_choice for Agent1?",
+      "options": [
+        {
+          "id": "14e50f70-6149-58e4-ad34-fac58f105cb1",
+          "label": "required",
+          "isCorrect": true
+        },
+        {
+          "id": "ca0da084-a658-5093-aa46-f2031cb8324b",
+          "label": "auto",
+          "isCorrect": false
+        },
+        {
+          "id": "22a82ac6-2af8-595c-a3ab-e0368c831c60",
+          "label": "none",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "tool_choice=required forces at least one tool call on every response. auto lets the model decide; none blocks tools.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "19835a92-b634-50d9-a784-9c17897847c1",
+      "type": "mcq",
+      "prompt": "You have a Microsoft Foundry project that contains a vision-enabled model deployment. You need to develop an application that sends a message containing text and an image URL. The solution must ensure the quickest response time. Which message structure should you include in the request?",
+      "options": [
+        {
+          "id": "66c0ba42-e607-51ae-aba0-52f5975bb4bd",
+          "label": "a system message that includes both a text item and an image item in the content array",
+          "isCorrect": false
+        },
+        {
+          "id": "97c9fc6e-de46-5d3c-a8ab-f28e2b2ef9f2",
+          "label": "a system message that includes only a text item and sends an image item in a separate request",
+          "isCorrect": false
+        },
+        {
+          "id": "3b1ec633-fd71-51ba-a7d7-a6afb4a14d27",
+          "label": "a user message that includes only a text item and sends an image item in a separate request",
+          "isCorrect": false
+        },
+        {
+          "id": "b49b29c7-e5df-5115-a6b2-486f55a26457",
+          "label": "a user message that includes both a text item and an image item in the content array",
+          "isCorrect": true
+        }
+      ],
+      "explanation": "One user message with both items = single round trip and preserves text↔image context. System messages are for platform config, and separate requests add latency.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "dc71a5bd-3153-57fc-ad3f-30edbc576027",
+      "type": "mcq",
+      "prompt": "You are developing an application that processes voicemail recordings by using Azure Content Understanding in Foundry Tools. Which feature does Azure Content Understanding use to convert audio to text?",
+      "options": [
+        {
+          "id": "2e059bf1-0e75-56c7-a8ca-1a63646d2c1c",
+          "label": "key phrase extraction",
+          "isCorrect": false
+        },
+        {
+          "id": "fdc14eb5-a459-50ca-a5bd-0aa15825bb92",
+          "label": "transcription",
+          "isCorrect": true
+        },
+        {
+          "id": "f108b36a-6ff3-5170-a1cf-e44491ccc36f",
+          "label": "Voice Live",
+          "isCorrect": false
+        },
+        {
+          "id": "1b5c22ed-0df7-59ba-aa44-1e18141a2b8b",
+          "label": "optical character recognition (OCR)",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Transcription converts spoken audio into text. OCR is for images; key phrases/Voice Live don't apply here.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "6be4bf5b-e1c0-5ab3-ac94-2ed4996db697",
+      "type": "mcq",
+      "prompt": "You are developing an application that analyzes voicemail recordings by using Azure Content Understanding in Foundry Tools. You need to extract a transcript and structured information from the recordings. Which type of analyzer should you use?",
+      "options": [
+        {
+          "id": "10cdaa83-b699-565c-a495-8b16e73568be",
+          "label": "document analyzer",
+          "isCorrect": false
+        },
+        {
+          "id": "30429b45-517e-5d74-a903-299309cdeb2b",
+          "label": "video analyzer",
+          "isCorrect": false
+        },
+        {
+          "id": "d88d256c-5eeb-509b-a31e-32180a907ec5",
+          "label": "audio analyzer",
+          "isCorrect": true
+        },
+        {
+          "id": "2081be46-2154-5a9f-a889-ca34e23d3132",
+          "label": "image analyzer",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Audio input → audio analyzer: it transcribes and extracts entities/structure from recordings.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "0e39b5e5-8966-5482-a0bb-419ed97044b1",
+      "type": "mcq",
+      "prompt": "You are developing an application that extracts fields from PDFs by using Azure Content Understanding in Foundry Tools. You need to use the Python SDK to submit a PDF for analysis and retrieve the extraction results. What should you do?",
+      "options": [
+        {
+          "id": "1ed3a2d1-2cb0-54a7-ae78-24890fafc3ea",
+          "label": "Call analyze() to return the extracted fields synchronously in the same request.",
+          "isCorrect": false
+        },
+        {
+          "id": "556f2872-bd81-526e-a7fb-be8f77bdaf9f",
+          "label": "Submit the PDF to an analyzer and read the results from the request headers.",
+          "isCorrect": false
+        },
+        {
+          "id": "d2443e4e-63fb-5db4-adfa-947b5c2e471b",
+          "label": "Call begin_analyze(), and then call poller.result() to retrieve the results.",
+          "isCorrect": true
+        },
+        {
+          "id": "9ecc5834-4e99-55b3-a93c-ac97381df040",
+          "label": "Use optical character recognition (OCR) to extract text from the PDF and map the fields in the code.",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "begin_analyze() is a long-running operation that returns a poller; poller.result() waits and returns the AnalyzeResult payload.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "3094bd80-987e-5412-a4b8-714f90c68edc",
+      "type": "mcq",
+      "prompt": "You have a Microsoft Foundry project that contains a vision-enabled model deployment. You use the Azure OpenAI Responses API to send a prompt to the model. You need to provide an image for analysis. Which content item should you include in the request?",
+      "options": [
+        {
+          "id": "0406907e-83cc-53ae-aadb-11e2eac7c075",
+          "label": "image_generation",
+          "isCorrect": false
+        },
+        {
+          "id": "aadd6996-784d-58af-a72e-ad8950b41ffe",
+          "label": "output_image",
+          "isCorrect": false
+        },
+        {
+          "id": "92def5bd-9eda-50ee-af5f-12a40d22fd41",
+          "label": "input_image",
+          "isCorrect": true
+        },
+        {
+          "id": "041c65e4-3d15-5f6a-a561-c10bbd1aeeb9",
+          "label": "image_base64",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "input_image is the content block type for images sent TO the model. image_base64 is an encoding, not a content type; output_image is a response block.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "c5631608-337a-5d16-a624-7622f0f4c0dc",
+      "type": "mcq",
+      "prompt": "You have an Azure subscription. You need to use Azure Content Understanding in Foundry Tools to extract structured data from invoices. What should you provision?",
+      "options": [
+        {
+          "id": "0dc818df-81d8-55c3-a805-925572d4226a",
+          "label": "A Microsoft Foundry project",
+          "isCorrect": false
+        },
+        {
+          "id": "747a11ba-95dd-5fe7-aef3-bb5bf3d3f5b2",
+          "label": "an Azure OpenAI resource",
+          "isCorrect": false
+        },
+        {
+          "id": "81682a9e-b373-5746-ab95-e93535ecd92b",
+          "label": "a Microsoft Foundry resource",
+          "isCorrect": true
+        },
+        {
+          "id": "fbd09895-af1e-5dbb-a2ae-fb95ebfbbfad",
+          "label": "an Azure AI Search service",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Content Understanding runs on a Microsoft Foundry resource (the service resource), which hosts the analyzers.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "43c47191-6c4f-537c-ad6d-3c57a2b7f31c",
+      "type": "mcq",
+      "prompt": "You have a Microsoft Foundry project that contains a vision-enabled chat model deployment. You are developing a Python application that sends a request containing a user prompt and a local JPEG image. You need to include the image as binary data in the request. To what should you set the image_url.url field?",
+      "options": [
+        {
+          "id": "a6d4dc10-5d1a-57a7-a3e0-1cc19e44a888",
+          "label": "data:image/jpeg;base64,<binary_image_data>",
+          "isCorrect": true
+        },
+        {
+          "id": "c23f2500-21a6-5184-ae87-8e506904bdf4",
+          "label": "file:///C:/images/photo.jpg",
+          "isCorrect": false
+        },
+        {
+          "id": "64da7407-1019-536a-a352-598caba84444",
+          "label": "C:\\images\\photo.jpg",
+          "isCorrect": false
+        },
+        {
+          "id": "a84f9992-fd33-565d-ab39-d9aa5bed6baf",
+          "label": "https://<your-storage-account>.blob.core.windows.net/<container>/<file>.jpg",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "A data URL embeds the binary image (base64) directly in the payload. file:// and local paths are unreachable for the service; a blob URL needs external storage.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "53cfcd45-6979-5cb7-a1e3-5cb688f8dce4",
+      "type": "mcq",
+      "prompt": "You need to convert written customer notifications into natural-sounding spoken audio that can be played over a phone system. Which Azure Speech in Foundry Tools capability should you use?",
+      "options": [
+        {
+          "id": "6819fa6d-5e37-5393-a9b7-f7cd384ae028",
+          "label": "speech recognition",
+          "isCorrect": false
+        },
+        {
+          "id": "2f24bff6-fabe-50ee-af7a-5c605b3872b8",
+          "label": "speech synthesis",
+          "isCorrect": true
+        },
+        {
+          "id": "38651104-90ea-59b3-a77d-71114a2c697a",
+          "label": "speaker recognition",
+          "isCorrect": false
+        },
+        {
+          "id": "e450b92a-d936-536d-a908-ce270d71d148",
+          "label": "speech translation",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Speech synthesis = text to speech. Recognition is speech→text; speaker recognition identifies who; translation converts languages.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "98b0902f-b1bf-5f45-a728-63531cca94e1",
+      "type": "mcq",
+      "prompt": "Your company has thousands of recorded customer support calls in multiple languages stored as audio files in Azure Storage. You need to generate text transcripts of all the recordings. Which Azure Speech in Foundry Tools capability should you use?",
+      "options": [
+        {
+          "id": "3f911ae1-2d20-5f18-ac92-dbdbdfe2dd7e",
+          "label": "speech to text batch transcription",
+          "isCorrect": true
+        },
+        {
+          "id": "04c5178c-2d2a-5b53-a92a-6633509d4594",
+          "label": "speech to text real-time transcription",
+          "isCorrect": false
+        },
+        {
+          "id": "4a8337cb-d98b-51ff-a598-65b5673d0283",
+          "label": "text to speech",
+          "isCorrect": false
+        },
+        {
+          "id": "1eba8800-45ce-58a9-ad23-10b45952ca50",
+          "label": "speech translation",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Batch transcription processes large volumes of stored audio asynchronously and cheaply. Real-time is for live streams; the others aren't transcription of recordings.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "4c72b34f-6920-5e65-a169-426542219f31",
+      "type": "mcq",
+      "prompt": "You need to compare the costs of large language models (LLMs) for a generative AI solution. What should you use in the Microsoft Foundry portal?",
+      "options": [
+        {
+          "id": "508fb7df-f47e-5330-a0f2-4ade14b416fb",
+          "label": "Compliance",
+          "isCorrect": false
+        },
+        {
+          "id": "8d252cd8-4f26-5c9b-a59a-887bd0ba17c8",
+          "label": "Evaluator catalog",
+          "isCorrect": false
+        },
+        {
+          "id": "4653b140-7419-5848-acfb-da612c16ba36",
+          "label": "Tools",
+          "isCorrect": false
+        },
+        {
+          "id": "e8973a8a-d056-5570-a173-3e5e4333b316",
+          "label": "Model leaderboard",
+          "isCorrect": true
+        }
+      ],
+      "explanation": "The Model leaderboard benchmarks models (cost, latency, quality) for comparison before deploying.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "d82712af-fbcf-5435-aca9-4b193f07f0f2",
+      "type": "mcq",
+      "prompt": "To analyze an image by using a vision-enabled model, you can embed the image in the API request as ______. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "082c2d7a-8198-578b-a7d8-d643b5ce30d6",
+          "label": "a base64-encoded image data",
+          "isCorrect": true
+        },
+        {
+          "id": "533cf014-dd93-531f-a386-7f66800aeb5a",
+          "label": "a CSV file attachment",
+          "isCorrect": false
+        },
+        {
+          "id": "db47efa9-b2cd-55e1-abff-89e680f47abc",
+          "label": "an MP4 video stream",
+          "isCorrect": false
+        },
+        {
+          "id": "fe94a129-1524-5860-a5c7-f0fe19d4fd62",
+          "label": "a shared access signature (SAS) token",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Vision APIs accept image URLs or base64-encoded data (data:image/...;base64,...). CSV/MP4 aren't image inputs and SAS tokens aren't parsed by the API.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "49032346-9f39-5bbf-a34c-38e1a279178a",
+      "type": "mcq",
+      "prompt": "To establish the persona and behavior of an agent in Microsoft Foundry, you must configure a ______. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "a5c48e56-5a62-5730-a729-c0a7d1dbd325",
+          "label": "system prompt",
+          "isCorrect": true
+        },
+        {
+          "id": "39644d21-68d3-5ec0-a0af-8a1558ceb99b",
+          "label": "deployment slot",
+          "isCorrect": false
+        },
+        {
+          "id": "090da05d-2b22-5046-a7f1-74c61434110c",
+          "label": "embedding index",
+          "isCorrect": false
+        },
+        {
+          "id": "bd31f612-fec6-5550-a9bf-17d13699de3f",
+          "label": "fine-tuning job",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "The system prompt defines persona, boundaries and behavior. Deployment slots host apps; embedding indexes serve RAG; fine-tuning is offline training.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "6437d526-5942-5793-a7b8-930a5857dd99",
+      "type": "mcq",
+      "prompt": "Solutions that detect and extract printed or handwritten text from scanned documents and images fall under ______. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "0496b461-991e-5946-aa83-3fe81ae882e2",
+          "label": "computer vision",
+          "isCorrect": true
+        },
+        {
+          "id": "66f6c9a0-c088-5481-a976-47b91374bde9",
+          "label": "image generation",
+          "isCorrect": false
+        },
+        {
+          "id": "6b6d62df-2a07-54cd-ab32-7451db4c207c",
+          "label": "sentiment analysis",
+          "isCorrect": false
+        },
+        {
+          "id": "bb72c4f3-703b-5d8f-a2ce-a3f900a340ae",
+          "label": "speech synthesis",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "OCR is a sub-discipline of computer vision: the system must visually analyze the layout before reading text.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "fad1345e-9484-5abf-a6e6-99fc432ccd62",
+      "type": "mcq",
+      "prompt": "Implementing a human-in-the-loop review process for AI-generated decisions satisfies the Microsoft responsible AI principle of ______. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "576ae28d-0cf7-5e9a-ac4c-6694bffe3c6e",
+          "label": "accountability",
+          "isCorrect": true
+        },
+        {
+          "id": "2ad5f3f9-5bb5-5c05-a90c-b818c35fee3a",
+          "label": "fairness",
+          "isCorrect": false
+        },
+        {
+          "id": "2d946bb6-1224-5f27-a2c5-5f15deb821da",
+          "label": "privacy and security",
+          "isCorrect": false
+        },
+        {
+          "id": "b88696e6-cd7d-5f1e-a49e-001b7f3a09db",
+          "label": "transparency",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Accountability = humans remain responsible for system outcomes, implemented via human-in-the-loop review of high-stakes predictions.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "da1fd737-3e07-599e-a07b-fd3df62db28e",
+      "type": "mcq",
+      "prompt": "Actively analyzing model outcomes across demographic groups to identify and reduce bias is a process required by the ______ principle. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "b8113975-2f3f-5be5-ac16-7afa4402e746",
+          "label": "fairness",
+          "isCorrect": true
+        },
+        {
+          "id": "7d0e74f4-5eaa-58e3-aeab-10acaacc96aa",
+          "label": "accountability",
+          "isCorrect": false
+        },
+        {
+          "id": "f15654d5-bb90-5983-a0b5-4db1853f2f28",
+          "label": "privacy and security",
+          "isCorrect": false
+        },
+        {
+          "id": "79632eb7-a6b0-5fb3-a1c0-d319f109e5d7",
+          "label": "transparency",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Fairness = no discrimination across demographic groups; measuring outcomes by group is how bias is detected.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "b1d644e5-8728-5b99-abf4-8c74dd439503",
+      "type": "mcq",
+      "prompt": "The transparency principle requires that an AI system ______. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "ef2f372d-a377-5e31-a3bc-a8e1048bc545",
+          "label": "be explainable to users",
+          "isCorrect": true
+        },
+        {
+          "id": "1d58ea17-55c2-5600-aaf2-3a448f082749",
+          "label": "protect sensitive user data",
+          "isCorrect": false
+        },
+        {
+          "id": "36d01c39-c092-5a8b-a357-256a754d35ba",
+          "label": "reduce bias in decisions",
+          "isCorrect": false
+        },
+        {
+          "id": "fc2706c4-b3df-548b-afa1-2a3293dbebb7",
+          "label": "require human oversight",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Transparency = explainable systems (how decisions are made, data used, limitations, automation notice).",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "b087bf59-62e5-530a-a5f2-8d17fe413ae0",
+      "type": "mcq",
+      "prompt": "______ is a workload that creates new content such as text, images, code, or audio. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "a51abdbb-c941-5918-a917-0c56e4f44817",
+          "label": "generative AI",
+          "isCorrect": true
+        },
+        {
+          "id": "7150228c-507a-5391-aa9d-c4a56f82ab0e",
+          "label": "content understanding",
+          "isCorrect": false
+        },
+        {
+          "id": "3638c358-45aa-561b-ae39-5994f797e341",
+          "label": "information extraction",
+          "isCorrect": false
+        },
+        {
+          "id": "767b72d6-62ba-5ca8-a21f-2230a12f58b3",
+          "label": "text analysis",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Generative AI synthesizes new artifacts; the others analyze or extract from existing content.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "94b36e4d-3226-5e62-a374-753b437f9639",
+      "type": "mcq",
+      "prompt": "Requests submitted to Azure Content Understanding in Foundry Tools are processed ______. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "b6b86ca4-4188-51c4-a84f-230cbdb6268c",
+          "label": "asynchronously",
+          "isCorrect": true
+        },
+        {
+          "id": "96abc35b-76f1-54e8-aaf9-119c571fe202",
+          "label": "synchronously",
+          "isCorrect": false
+        },
+        {
+          "id": "839f87ba-3336-5909-a884-22bab7f2932f",
+          "label": "returned only as unstructured plain text",
+          "isCorrect": false
+        },
+        {
+          "id": "b8cf3e85-57c6-546f-a856-ace49dae2079",
+          "label": "limited to optical character recognition (OCR)-only processing",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "begin_analyze returns a poller (InProgress) that you poll until the job finishes — a long-running asynchronous operation.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "e6b356b2-5513-5830-abe6-1edbb3d86ed0",
+      "type": "mcq",
+      "prompt": "To specify the fields, data types, and descriptions that an analyzer should extract from content, you configure ______. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "6a20a1b7-0572-587c-acbe-e11b21ac92f7",
+          "label": "a schema",
+          "isCorrect": true
+        },
+        {
+          "id": "1141fb16-3ef1-5cec-aba0-fd33bb60e008",
+          "label": "a keyword list",
+          "isCorrect": false
+        },
+        {
+          "id": "16f4c17f-3a30-5955-ad69-9e9bf5cf2bbf",
+          "label": "optical character recognition (OCR)-only processing",
+          "isCorrect": false
+        },
+        {
+          "id": "fd62ea3a-5b2b-587d-a9cd-0a0e60d38170",
+          "label": "a synchronous API call",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "The schema declares field labels/types/descriptions the generative models must locate and extract.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "23576681-e504-5559-a700-d9565f05a337",
+      "type": "mcq",
+      "prompt": "For an application to communicate with a deployed model, the code must call the ______. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "dd3027a3-5642-50ca-a2d6-adcb8208d89c",
+          "label": "endpoint of the model",
+          "isCorrect": true
+        },
+        {
+          "id": "298b592f-956e-5a36-a781-08d34f5493c9",
+          "label": "evaluation pipeline of the model",
+          "isCorrect": false
+        },
+        {
+          "id": "98ef27f7-ccb0-560f-a257-3d6f022e885b",
+          "label": "Foundry playground",
+          "isCorrect": false
+        },
+        {
+          "id": "eed92b0c-baea-54a5-ac0d-f759d9871d2a",
+          "label": "training dataset of the model",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "Deployments expose a dedicated API endpoint authenticated with keys/tokens. Pipelines evaluate offline; playground is a GUI; datasets are static inputs.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "e069dcf5-64f3-5517-ac70-48adc2b33a9b",
+      "type": "mcq",
+      "prompt": "The ______ is used for comparing and deploying a wide range of models for generative AI development in Microsoft Foundry. Select the answer that correctly completes the sentence.",
+      "options": [
+        {
+          "id": "74087e02-5312-5067-a9f4-8540e48f48b9",
+          "label": "Model catalog",
+          "isCorrect": true
+        },
+        {
+          "id": "6920ee91-f061-50c9-a222-eb217e55019b",
+          "label": "Monitor page",
+          "isCorrect": false
+        },
+        {
+          "id": "b323d683-04b9-5bab-af73-5ade36103480",
+          "label": "Service endpoints page",
+          "isCorrect": false
+        },
+        {
+          "id": "ee8add2b-d68b-5f81-ac1b-c325db741188",
+          "label": "Solution templates page",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "The Model catalog aggregates foundation models (OpenAI, Meta, Mistral, HF) for benchmarking and deployment.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "960e9bca-3b6c-5f20-a2b7-f05776b482fc",
+      "type": "mcq",
+      "prompt": "You are developing a voice application that listens for spoken commands and converts them into text by using Azure Speech in Foundry Tools. How should you complete the Python code?",
+      "options": [
+        {
+          "id": "20df9974-f590-5aca-a66c-a257710cc151",
+          "label": "recognize_once()",
+          "isCorrect": true
+        },
+        {
+          "id": "866712f1-a5ee-5241-a619-09330a89539e",
+          "label": "speak_text_async(\"Ready\")",
+          "isCorrect": false
+        },
+        {
+          "id": "46ed4f09-06ce-5aee-a94d-ca0faaf17c7f",
+          "label": "start_continuous_recognition()",
+          "isCorrect": false
+        },
+        {
+          "id": "a5984da5-453d-5e2d-a44e-78679e15301e",
+          "label": "start_keyword_recognition()",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "recognize_once() performs a single synchronous STT call — the basic pattern. Continuous/keyword need event handlers or keyword models; speak_text_async is TTS.",
+      "isPinned": false,
+      "fixedPosition": null,
+      "code": "speech_config = speechsdk.SpeechConfig(subscription=KEY, region=REGION)\naudio_config = speechsdk.audio.AudioConfig(use_default_microphone=True)\nrecognizer = speechsdk.SpeechRecognizer(speech_config=speech_config,\n                                        audio_config=audio_config)\n\nresult = recognizer.[1]"
+    },
+    {
+      "id": "2e11b18e-e825-5acc-ae4d-0b48b4661e82",
+      "type": "mcq",
+      "prompt": "You are developing an application that converts text into spoken audio and saves the synthesized audio to a file by using Azure Speech in Foundry Tools. How should you complete the Python code?",
+      "options": [
+        {
+          "id": "a73ec2e5-9989-5a50-ab0f-f6fc90284832",
+          "label": "AudioOutputConfig(filename=\"output.wav\")",
+          "isCorrect": true
+        },
+        {
+          "id": "7aed6d6e-90ab-54b0-a53f-235519dbc04a",
+          "label": "AudioOutputConfig(stream=stream)",
+          "isCorrect": false
+        },
+        {
+          "id": "127f88e1-70fa-5bb7-afac-c33f47cf46c0",
+          "label": "AudioStreamFormat(wave_stream_format=AudioStreamWaveFormat.PCM)",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "AudioOutputConfig(filename=...) routes the synthesized audio straight to a file. A bare stream reference is invalid; AudioStreamFormat only describes format.",
+      "isPinned": false,
+      "fixedPosition": null,
+      "code": "speech_config = speechsdk.SpeechConfig(subscription=KEY, region=REGION)\naudio_config = speechsdk.audio.[1]\n\nsynthesizer = speechsdk.SpeechSynthesizer(speech_config=speech_config,\n                                          audio_config=audio_config)\nsynthesizer.speak_text_async(\"Hello\")"
+    },
+    {
+      "id": "6b5faeb5-5094-5900-afe8-dcae3b7afc20",
+      "type": "mcq",
+      "prompt": "You are developing an application that analyzes invoices by using Azure Content Understanding in Foundry Tools. You need to ensure that the application retrieves the analysis results after processing completes. How should you complete the Python code?",
+      "options": [
+        {
+          "id": "24083adb-1cfb-597c-a1bc-0df8f42ac3f1",
+          "label": "result",
+          "isCorrect": true
+        },
+        {
+          "id": "8565212b-6bdc-508d-a4ca-23e4e2cc5700",
+          "label": "get_results",
+          "isCorrect": false
+        },
+        {
+          "id": "d9229dca-7d31-504a-ad91-deb8d196dd05",
+          "label": "status",
+          "isCorrect": false
+        },
+        {
+          "id": "d7e046cb-2d6e-565a-ac42-09d4a8aeaae6",
+          "label": "wait",
+          "isCorrect": false
+        }
+      ],
+      "explanation": "poller.result() blocks until the long-running operation finishes and returns the AnalyzeResult. status/wait don't return the payload.",
+      "isPinned": false,
+      "fixedPosition": null,
+      "code": "poller = client.begin_analyze(\n    analyzer_id=\"prebuilt-invoice\",\n    url=invoice_url,\n)\n\nresult = poller.[1]()"
+    },
+    {
+      "id": "cad72bd1-308d-56da-ae9a-c06b69639a91",
+      "type": "multi",
+      "prompt": "What are two purposes of instructions when prompting a generative AI model? Each correct answer presents part of the solution.",
+      "options": [
+        {
+          "id": "271af888-d3a5-5b1b-aa12-a00a74e039b9",
+          "label": "defines the agent’s role and behavior",
+          "isCorrect": true
+        },
+        {
+          "id": "07b66226-7dd9-5208-a3c0-d30e15919b51",
+          "label": "selects which model to use",
+          "isCorrect": false
+        },
+        {
+          "id": "f42684c1-82dc-5f5a-a72c-46b0260d87ce",
+          "label": "defines the Azure region where inference occurs",
+          "isCorrect": false
+        },
+        {
+          "id": "8706caf8-b03f-5ef6-a8d4-36c44797ca3e",
+          "label": "defines the tokens per minute (TPM) allocation for the model",
+          "isCorrect": false
+        },
+        {
+          "id": "8ef9e3f1-2a2a-5224-a865-635d300d7afc",
+          "label": "defines constraints on the model’s responses",
+          "isCorrect": true
+        }
+      ],
+      "explanation": "Instructions shape role/behavior and constrain responses. Model selection, region and TPM are deployment settings, not prompt instructions.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "2fc3036e-69c1-525d-a3e9-45deb3d8fc7e",
+      "type": "multi",
+      "prompt": "You have a Microsoft Foundry project that contains a vision-enabled model deployment. You are developing an application that sends images to the model. You need to ensure that the model can analyze the images. In which two formats can you provide the images? Each correct answer presents part of the solution.",
+      "options": [
+        {
+          "id": "e59d050b-1bd0-5413-a380-52fcb710e837",
+          "label": "a base64-encoded image data string",
+          "isCorrect": true
+        },
+        {
+          "id": "e2672f08-6e2e-58d0-a30f-e9c682528f16",
+          "label": "a JSON document that describes the image content",
+          "isCorrect": false
+        },
+        {
+          "id": "941d1c81-1092-5ecd-a1d1-1dcaf5f81901",
+          "label": "a UTF-8 encoded text description of the image",
+          "isCorrect": false
+        },
+        {
+          "id": "c811dedb-2f9b-553d-a9cb-c747d77870df",
+          "label": "a publicly accessible URL of the image",
+          "isCorrect": true
+        }
+      ],
+      "explanation": "Vision endpoints accept inline base64 data or a public URL. JSON descriptions and text descriptions aren't image payloads.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "8974e105-2ec7-5c6c-aea5-0c0efd6d0ec3",
+      "type": "group",
+      "prompt": "For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "af10bb4f-4428-5258-a619-c256feb89e2a",
+          "text": "System prompts can be used to authorize users.",
+          "options": [
+            {
+              "id": "e7fc111d-6884-5aaf-aad9-d5afabf5f852",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "dbcbbaa3-158b-5061-a363-bf2e7e0a9b10",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "e34f08ba-1d0b-5664-a5ee-c4b8370b4525",
+          "text": "A system prompt is used to reduce tokens per minute (TPM).",
+          "options": [
+            {
+              "id": "bb84786c-ff0b-55c4-ac76-a7c8c6caf0bf",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "b2c5325e-014c-57aa-a8ee-867fb4c2c182",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "785b46cd-d9c4-5a56-a697-17a6e9f794dd",
+          "text": "A system prompt guides the behavior of a generative AI model.",
+          "options": [
+            {
+              "id": "26310517-bf79-53c5-a6fc-1740a1ea27d3",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "c6819b7a-b2a9-5ce1-aa2f-8eb405fccaac",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Authorization is an IAM concern; TPM is an infra rate limit. System prompts only guide model behavior.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "be82dbdb-41bd-5323-ae9c-702de15b13e5",
+      "type": "group",
+      "prompt": "For each of the following statements about Voice Live, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "efd51895-0e27-5201-a263-0155fe8c68a5",
+          "text": "Voice Live returns only transcribed text.",
+          "options": [
+            {
+              "id": "17a4f16b-52ba-588b-a2bf-f6fa235845ce",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "d67acf5e-3f25-5267-a108-bf02d3b104c1",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "3c2e800c-9f0d-5d6a-ae75-9466976417c8",
+          "text": "Voice Live requires you to separately implement speech to text and text to speech services.",
+          "options": [
+            {
+              "id": "445069b5-62fe-59a1-accd-8aa3c276a961",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "46574cf1-2154-568c-a620-486660fb1502",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "418cff4f-d30c-5204-a7f2-8d51de9c4228",
+          "text": "Voice Live combines speech to text, reasoning, and text to speech into a single conversational experience.",
+          "options": [
+            {
+              "id": "7dd2ca82-8085-51e7-a12a-5b5d32198d04",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "18a7707e-78e0-5255-a59f-1df789f9e434",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Voice Live is a managed end-to-end speech-to-speech pipeline — it returns live audio, not just text, and removes integration overhead.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "d597f404-529e-551d-a210-bdd40caeb391",
+      "type": "group",
+      "prompt": "For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "9e0d5d25-f7ba-5e85-a010-2747896ea057",
+          "text": "An AI generative model is retrained before performing each user request.",
+          "options": [
+            {
+              "id": "008f624c-85a1-5c28-ad69-d2cf76fe6268",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "68866be5-a6e6-5b29-a6f7-a44970caa385",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "36889d72-f845-52b0-a964-5747f574b7a8",
+          "text": "An AI agent responds by copying and pasting answers stored in a database.",
+          "options": [
+            {
+              "id": "64899290-25ad-5b4b-ab83-99102baf3bf4",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "f8cec175-235b-5843-aae2-7a74f73f32c4",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "4b02b97e-2ab3-573f-a3e2-31a48168fb91",
+          "text": "An AI agent uses a generative AI model to establish actions based on user input.",
+          "options": [
+            {
+              "id": "a76e12ba-5d00-5899-ae9d-a1c3c85ac48a",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "907031e2-0d22-5391-aa61-c2b0c421f10e",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Requests run inference with frozen weights; agents synthesize tokens, they don't look up answers. An agent does use an LLM to plan actions.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "cec0dd76-07ba-5822-ac7c-c28bb769b388",
+      "type": "group",
+      "prompt": "For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "7ea1940c-5213-5627-ac44-ba823dda0028",
+          "text": "Generating a response to a user prompt occurs during the inference stage.",
+          "options": [
+            {
+              "id": "266a3160-d3a6-5a98-abf0-ae9f4c4d1b62",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "a8244f99-cea6-5fba-a360-e4c04a662190",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "ee91dff3-ad9e-5a50-ae21-7551af5508f0",
+          "text": "A generative AI model generates responses by copying stored documents directly from the model’s training data.",
+          "options": [
+            {
+              "id": "6f78e8a3-f2c3-5b13-a11e-63202d93cd7e",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "579eb8d9-c252-5963-a381-06a47984f005",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "34b5d482-3978-53d7-addf-f9aac011c16f",
+          "text": "A generative AI model produces output by predicting the next token based on patterns learned from the model’s training data.",
+          "options": [
+            {
+              "id": "d98981e3-1dd1-5185-aa1a-138b5a1292f4",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "bdc106e1-56f6-5a50-a244-721d756a0963",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Inference = serving requests. Models don't store/copy documents; they predict the next token from learned patterns.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "1103d6e6-1fbd-5a63-adff-7bbf842e36f1",
+      "type": "group",
+      "prompt": "For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "6c8fa2cc-19eb-54a4-a7c9-dc76ee3783f1",
+          "text": "Human-in-the-loop practices provide accountability for AI-generated decisions.",
+          "options": [
+            {
+              "id": "098f491f-c97e-5b7e-a9fd-3b51aa6e116e",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "f30aeaae-2719-5988-a830-600ad39c26c8",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "ae2a1485-c3c1-5aec-ab76-8912bd1d04dc",
+          "text": "Deploying an AI system to a production environment eliminates the need for ongoing monitoring.",
+          "options": [
+            {
+              "id": "04b68464-96c8-55a7-afdc-ae8e8bac3ddb",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "7ab85553-dc73-533a-a703-244afdf440e2",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "aceb88e0-56f1-5ac9-aba2-223468ddf31b",
+          "text": "Disclosing the team that designed and deployed an AI system provides accountability for the system’s output.",
+          "options": [
+            {
+              "id": "f0bf79ad-ea29-5c62-a89a-46d171304fbe",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "18e566ad-a4f5-5316-a49a-d1c18b79e6d9",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Accountability needs human review of decisions. Production still requires monitoring; naming the team is transparency, not accountability.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "36521d10-767d-5074-a7e1-ea86bbfe204c",
+      "type": "group",
+      "prompt": "For each of the following statements about Azure OpenAI deployments, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "f2684f74-6268-55e4-acbf-06a23d6dcd09",
+          "text": "The Temperature parameter can be set before deploying a model.",
+          "options": [
+            {
+              "id": "bee278f9-a72e-5aa8-a269-9c66fa127ae7",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "13726131-1c88-5d12-ab37-dc2161157cd9",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "1b498aec-a1dc-562e-a362-b33877382d6f",
+          "text": "During inference, the model name is used to route requests to a specific deployment.",
+          "options": [
+            {
+              "id": "f12fc270-68b5-5953-a2e0-9b0eadde6f09",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "851ba190-ff5d-58ca-aca5-7368938b4d5d",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "37d7e9bb-4b11-593c-a985-448c4b2cf895",
+          "text": "After a model is deployed, both code and testing tools can be used to interact with the model.",
+          "options": [
+            {
+              "id": "c69b8709-1ffa-59fa-a590-073581fe9821",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "a88ebda1-183b-5dd9-ac9f-915ab9a7da35",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Temperature is per-request, not a deployment setting. Requests route by DEPLOYMENT name (a base model can have many deployments). Code and playground both work post-deploy.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "61c07ea8-5c31-5b61-ab05-098225e75f1b",
+      "type": "group",
+      "prompt": "For each of the following statements about fairness, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "e37cff81-1c1e-5549-a596-935e264912ae",
+          "text": "Fairness can be achieved by focusing solely on improving the overall accuracy of an AI system.",
+          "options": [
+            {
+              "id": "73c387c2-679c-5554-a745-77f089618f96",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "0e7c537f-39b7-5686-aa75-458d3bd270da",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "f813b928-bd6a-5eef-aa62-d3f33950aca0",
+          "text": "Evaluating AI system outputs to identify and reduce bias across demographic groups supports fairness.",
+          "options": [
+            {
+              "id": "6b8a9fb7-1ae8-5f43-ac04-d9b31a6cdefb",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "e2088e26-e1ec-5885-a725-eb19699979ec",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "cda9d3ac-9de2-5cdf-a0c7-cbe3bb117e68",
+          "text": "Ensuring fairness for an AI system means that all users always receive the same output.",
+          "options": [
+            {
+              "id": "55e37983-6079-5946-a0a7-5e46c4c45937",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "d97d5a5f-32e8-5d34-afb3-3ed946474cc3",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Overall accuracy can hide subgroup bias (accuracy paradox). Fairness needs per-group evaluation and equitable — not identical — treatment.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "2143874e-5c81-5d96-a207-18a4b587d638",
+      "type": "group",
+      "prompt": "For each of the following statements about Azure Content Understanding in Foundry Tools, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "4e924250-49f2-513d-a793-ad6f534468f5",
+          "text": "Azure Content Understanding in Foundry Tools can analyze only PDF documents.",
+          "options": [
+            {
+              "id": "17cf810b-36c5-58d4-afc8-c8dc16cbb3a9",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "0d32673d-da26-5881-a14c-b2c5878b4f28",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "8eeaba86-b693-5193-a198-779b534374f2",
+          "text": "Azure Content Understanding in Foundry Tools results are returned in the JSON format.",
+          "options": [
+            {
+              "id": "036803fe-1483-5645-af2c-5082d9322b07",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "f613df12-01f4-5f24-a6ba-735f70d7709e",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "ae46af18-e51a-5b0d-a4a6-a6dc36c43f34",
+          "text": "Azure Content Understanding in Foundry Tools can extract structured fields from documents by using optical character recognition (OCR) to read text.",
+          "options": [
+            {
+              "id": "24b49649-7d65-533a-a14e-6cbd3a2e19b8",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "cf2186c7-8463-5466-a985-8fbf87a9085e",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "It handles documents, images, audio and video. Results are structured JSON, and OCR is the first step for text extraction.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "bdba70ed-019b-593f-aedc-773a916f177a",
+      "type": "group",
+      "prompt": "For each of the following statements about tool_choice, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "186c6a14-936f-5e85-ae7d-ad05981b28ff",
+          "text": "Setting tool_choice to auto enables the agent to decide whether to call a tool.",
+          "options": [
+            {
+              "id": "be2cb16a-d76c-5bbb-abd8-2f63dfaa10dd",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "a98b891e-0af2-544a-a778-e254264b95f3",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "176801ab-cbb7-5632-adfa-5d00e795fd6c",
+          "text": "Setting tool_choice to none means that the model decides whether to call a tool.",
+          "options": [
+            {
+              "id": "32f123d2-387f-5929-a6cc-cd38977bb78a",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "84679a68-a9f0-5fcc-aab3-bcb80cf64fc7",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "64eac529-65db-5fe9-a742-86201735cc04",
+          "text": "Setting tool_choice to required ensures that the agent must call one or more tools.",
+          "options": [
+            {
+              "id": "79e4667e-fd36-53b9-a7bd-b9cca8c49ac6",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "17552e42-d01e-5f5a-aba5-1fe81e49a1b4",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "auto = model decides; none = tools blocked (not a decision); required = at least one tool call is mandatory.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "966e1f0a-6818-5bdb-a4b3-61e12fe0e03d",
+      "type": "group",
+      "prompt": "For each of the following statements, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "293267fb-9846-5f82-ac8a-3aadb7d1d34e",
+          "text": "In the Foundry playground, you can upload a local image and include text in the same message to a vision-enabled model.",
+          "options": [
+            {
+              "id": "f781751b-56d3-5b53-abcd-7ee752d8dbde",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "280fc834-51d7-586a-a6ec-1b9384ced3eb",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "b8471c6d-da86-579a-a2b6-4537884d0d72",
+          "text": "When using the OpenAI Responses API and a vision-enabled model, images can be provided only as base64-encoded image data.",
+          "options": [
+            {
+              "id": "6823d7b8-5a5a-5d35-a8a9-4834e93a0a8a",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "85a02cb5-f9a9-59d3-a7c9-6674822f57fb",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "73ed2780-d09e-5c47-a8f1-01a5efbbd284",
+          "text": "Prompts that include images require deploying a text-only model.",
+          "options": [
+            {
+              "id": "757bb6b7-122c-5bab-a8b7-1cb780757cb2",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "7b530d7f-7dd4-5627-aba7-37763005501f",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "The playground accepts image+text in one message. The API also accepts public URLs. Images require a VISION-enabled model, not text-only.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "e32b1ca8-fb17-5937-a05f-3fb1cd4c2887",
+      "type": "group",
+      "prompt": "For each of the following statements about the Microsoft Foundry portal, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "e9a6e3ec-db55-5ddc-ac0d-db6d220506db",
+          "text": "In the new Microsoft Foundry portal, you must fine-tune a model before you can deploy the model.",
+          "options": [
+            {
+              "id": "c6723469-16c0-5cdc-a5a8-e893d2d55cd0",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "992ef432-f723-5a4f-a59d-04006940d43f",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "9fd5ad45-c16b-5269-a5af-90aebd6d7442",
+          "text": "In the new Microsoft Foundry portal, you can test a model from the model catalog only after you deploy the model.",
+          "options": [
+            {
+              "id": "83f46f4e-62d1-5977-a5cf-7883a5017db6",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "158b2159-72b2-5f9e-a80b-82795c9067a2",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "50307470-94b3-5003-a24c-917c2f8d09d8",
+          "text": "In the new Microsoft Foundry portal, you can deploy a model from the model catalog only after retraining the model.",
+          "options": [
+            {
+              "id": "2895430d-22d8-5f3a-ad03-7b58e8a12c08",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "25c5cfdd-fd7d-52a8-ad56-44e114dbe225",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Base models deploy as-is (no training needed), but testing requires an active deployment. Retraining is optional.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "256632a2-e8cc-59e9-a620-03cd5d045c6e",
+      "type": "group",
+      "prompt": "For each of the following statements about evaluators in Microsoft Foundry, select Yes if the statement is true. Otherwise, select No.",
+      "items": [
+        {
+          "id": "30fa320c-26ca-5d60-a4dd-ff57c8853d09",
+          "text": "Evaluators in Microsoft Foundry replace the need for configuring token limits.",
+          "options": [
+            {
+              "id": "34352a21-521b-59a8-a7df-c7f37cf88836",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "bd5a54d6-a235-5993-afff-cc87c3618b32",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        },
+        {
+          "id": "aa5f90a9-cd1e-52ac-ac6b-e1d253b32623",
+          "text": "Evaluators in Microsoft Foundry can assess the quality and safety of responses generated by a model.",
+          "options": [
+            {
+              "id": "ad81dae6-3b24-5135-a8e1-cb29d3339817",
+              "label": "Yes",
+              "isCorrect": true
+            },
+            {
+              "id": "d47c88dd-1443-5bbd-a3b5-1565b637d0ba",
+              "label": "No",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "d16a9cad-64f4-59e0-a4a8-aa95c2481085",
+          "text": "Evaluators in Microsoft Foundry can retrain a deployed generative AI model automatically.",
+          "options": [
+            {
+              "id": "e7a6f624-3819-5b5a-ac3c-475309ac991a",
+              "label": "Yes",
+              "isCorrect": false
+            },
+            {
+              "id": "b10ce91c-7baa-5407-a4ae-2ab4798bee8f",
+              "label": "No",
+              "isCorrect": true
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Evaluators score outputs (quality/safety); token limits are infra config. They can't trigger retraining.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "a0cca3b5-50fa-5480-a5da-720253198e0e",
+      "type": "group",
+      "prompt": "You have a Microsoft Foundry project named project1 that contains an Azure OpenAI resource named Resource1. To Resource1, you deploy a gpt-4.1-mini model by using a model deployment named my-mini-gpt. You need to connect to my-mini-gpt from an application. How should you complete the Python code? Select the appropriate value for each target.",
+      "items": [
+        {
+          "id": "cbf8870f-712d-5446-a687-ca517f1b84c9",
+          "text": "Endpoint subdomain in the base_url",
+          "options": [
+            {
+              "id": "818312c8-45a6-5c12-a804-220a16707bbb",
+              "label": "resource1",
+              "isCorrect": true
+            },
+            {
+              "id": "7289d45a-563e-5a6c-a2f6-a680fea5c0fb",
+              "label": "project1",
+              "isCorrect": false
+            },
+            {
+              "id": "0d4bdbd1-613c-5385-a2e7-876cdafd0f64",
+              "label": "gpt-4.1-mini",
+              "isCorrect": false
+            },
+            {
+              "id": "8e3a151c-d3e4-5b56-a94b-37efc57bf5ef",
+              "label": "my-mini-gpt",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "d7d783f0-e82f-501b-a220-0fcec658c84e",
+          "text": "Value of the model parameter",
+          "options": [
+            {
+              "id": "1488795e-aaa3-52e5-a017-27dd6aef29e1",
+              "label": "resource1",
+              "isCorrect": false
+            },
+            {
+              "id": "c03b1aac-cc9d-5943-a908-df19fa85b7cf",
+              "label": "project1",
+              "isCorrect": false
+            },
+            {
+              "id": "31e65420-d656-5766-a247-7ea75ae9da74",
+              "label": "gpt-4.1-mini",
+              "isCorrect": false
+            },
+            {
+              "id": "8e77b357-c193-5f7e-ac7d-7895157e1d30",
+              "label": "my-mini-gpt",
+              "isCorrect": true
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Endpoints use the RESOURCE name (resource1.openai.azure.com); the model parameter takes the DEPLOYMENT name (my-mini-gpt), not the base model.",
+      "isPinned": false,
+      "fixedPosition": null,
+      "code": "client = AzureOpenAI(\n    base_url=\"https://[1].openai.azure.com/\",\n    api_key=os.environ[\"AZURE_OPENAI_KEY\"],\n    api_version=\"2024-12-01-preview\",\n)\n\nresponse = client.chat.completions.create(\n    model=\"[2]\",\n    messages=[{\"role\": \"user\", \"content\": \"Hello\"}],\n)"
+    },
+    {
+      "id": "03521e16-7892-5b26-a69b-09952abb2d0c",
+      "type": "group",
+      "prompt": "You are reviewing best practices for using AI at your company. Which Microsoft responsible AI principle is each task an example of? Select the appropriate principle for each task.",
+      "items": [
+        {
+          "id": "40beaa8c-76bd-58f4-a78a-e0994f6531b1",
+          "text": "Analyze training data and evaluate model predictions to proactively eliminate algorithmic bias",
+          "options": [
+            {
+              "id": "48f28df2-896c-5ac5-aea0-4615a9d4c135",
+              "label": "Fairness",
+              "isCorrect": true
+            },
+            {
+              "id": "cbc456a3-367a-50b0-aed4-ffb9fd369c84",
+              "label": "Inclusiveness",
+              "isCorrect": false
+            },
+            {
+              "id": "4c9f7c8e-6590-5ca9-abee-5c2ae9cd3829",
+              "label": "Privacy and security",
+              "isCorrect": false
+            },
+            {
+              "id": "9fd337f3-3b75-5af0-a727-0534c14c85c6",
+              "label": "Reliability and safety",
+              "isCorrect": false
+            },
+            {
+              "id": "b06bb981-d5c0-55a1-a342-835137d78bb3",
+              "label": "Transparency",
+              "isCorrect": false
+            },
+            {
+              "id": "c6ef435f-c6bc-5923-a829-9eb233e37ee4",
+              "label": "Accountability",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "21f70171-f62f-599b-ac51-37433c892a19",
+          "text": "Encrypt data at rest and in transit, and restrict access to customer records by using role-based access control (RBAC)",
+          "options": [
+            {
+              "id": "06863e1c-3748-5294-a6a0-688ba42b9c84",
+              "label": "Fairness",
+              "isCorrect": false
+            },
+            {
+              "id": "577f6bb5-3240-5a86-a480-70b8abafd79c",
+              "label": "Inclusiveness",
+              "isCorrect": false
+            },
+            {
+              "id": "da1c14fa-985c-594a-a90e-4cab5fb89de2",
+              "label": "Privacy and security",
+              "isCorrect": true
+            },
+            {
+              "id": "c368253f-a349-57ec-a422-ebcd8ab236ef",
+              "label": "Reliability and safety",
+              "isCorrect": false
+            },
+            {
+              "id": "ab3a4c68-70f0-55ea-a798-d3c67ba56d5a",
+              "label": "Transparency",
+              "isCorrect": false
+            },
+            {
+              "id": "0f8c8b0d-938a-564c-af00-957d07326df3",
+              "label": "Accountability",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "895f7249-78b8-50e6-a191-7eaefddf1f03",
+          "text": "Disclose to users that they are conversing with an AI bot and publish documentation of capabilities and limitations",
+          "options": [
+            {
+              "id": "844ef5c9-b8bd-543a-a9c0-22f271c89b8e",
+              "label": "Fairness",
+              "isCorrect": false
+            },
+            {
+              "id": "94099ac2-06b7-5eb7-a366-0815d67e4117",
+              "label": "Inclusiveness",
+              "isCorrect": false
+            },
+            {
+              "id": "4c56f10b-1bb9-5abf-a1a2-ca0b9de5686f",
+              "label": "Privacy and security",
+              "isCorrect": false
+            },
+            {
+              "id": "f0bb1672-febe-55b6-a96d-ebefeecab38d",
+              "label": "Reliability and safety",
+              "isCorrect": false
+            },
+            {
+              "id": "3fde2d93-0a07-503e-a273-d3bdee418d81",
+              "label": "Transparency",
+              "isCorrect": true
+            },
+            {
+              "id": "21c9b2b4-d19a-52bc-a3ab-cf8f90e23f35",
+              "label": "Accountability",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "0f6ec8ca-8619-52d6-a2d7-66c66d877d82",
+          "text": "Stress-test the model under edge cases, adversarial simulations, and varied operating conditions",
+          "options": [
+            {
+              "id": "3981522b-6840-5a8a-abc5-b81d6b558401",
+              "label": "Fairness",
+              "isCorrect": false
+            },
+            {
+              "id": "afd5768e-7333-5fbd-a89c-8e72b0dd0227",
+              "label": "Inclusiveness",
+              "isCorrect": false
+            },
+            {
+              "id": "74216272-f562-5b01-a48f-b187de82fc79",
+              "label": "Privacy and security",
+              "isCorrect": false
+            },
+            {
+              "id": "bef7f710-82f3-5475-a86b-7ea49c932e46",
+              "label": "Reliability and safety",
+              "isCorrect": true
+            },
+            {
+              "id": "ae9ae5ef-3966-5916-a737-7e8d3ca4d2e9",
+              "label": "Transparency",
+              "isCorrect": false
+            },
+            {
+              "id": "9a8324dd-b64c-5810-aa51-f5cd21bc580b",
+              "label": "Accountability",
+              "isCorrect": false
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Bias evaluation→Fairness; encryption/RBAC→Privacy and security; disclosure/docs→Transparency; stress-testing→Reliability and safety.",
+      "isPinned": false,
+      "fixedPosition": null
+    },
+    {
+      "id": "49bf5a06-8032-5417-a150-b1384379d250",
+      "type": "group",
+      "prompt": "You have a Microsoft Foundry project that contains a model deployment. You are developing an application that sends an image and a user question to the model. You need to send both text and image content in the same request so the model can return an answer. How should you complete the Python code? Select the appropriate value for each target.",
+      "items": [
+        {
+          "id": "8fd198d6-4b3d-5221-aebb-a0f8bdec7554",
+          "text": "Content block type for the user question text",
+          "options": [
+            {
+              "id": "7828598e-9509-5f0d-a524-0ddc3fcf02f1",
+              "label": "input_text",
+              "isCorrect": true
+            },
+            {
+              "id": "d6c79a18-3565-5ded-a050-55757e0500c1",
+              "label": "input_image",
+              "isCorrect": false
+            },
+            {
+              "id": "28bc2caf-6372-57fc-afeb-7322c7efc458",
+              "label": "input_url",
+              "isCorrect": false
+            },
+            {
+              "id": "74603521-df54-54e0-ac5e-f74950aea162",
+              "label": "output_text",
+              "isCorrect": false
+            },
+            {
+              "id": "9043d86d-aed6-5e7f-a981-c1e59913be79",
+              "label": "output_image",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "f8a3fb13-9bee-5c8e-a28d-1858f85db7f7",
+          "text": "Content block type for the image",
+          "options": [
+            {
+              "id": "10069f55-08e5-5659-a545-c0a06ca08b6a",
+              "label": "input_text",
+              "isCorrect": false
+            },
+            {
+              "id": "c3a185c4-5e15-5941-aef0-c7dfa382cc54",
+              "label": "input_image",
+              "isCorrect": true
+            },
+            {
+              "id": "ea2d1c5d-f865-5e35-a565-273d198c592e",
+              "label": "input_url",
+              "isCorrect": false
+            },
+            {
+              "id": "765a0247-f622-5dd0-a2c1-bc69b1d08386",
+              "label": "output_text",
+              "isCorrect": false
+            },
+            {
+              "id": "02ad1bda-d05c-555e-ad65-a3ee92110e16",
+              "label": "output_image",
+              "isCorrect": false
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Inside input=[], text uses input_text and images use input_image (even when the image comes via image_url). output_* blocks are response-only; input_url doesn't exist.",
+      "isPinned": false,
+      "fixedPosition": null,
+      "code": "response = client.responses.create(\n    model=\"my-vision-model\",\n    input=[{\n        \"role\": \"user\",\n        \"content\": [\n            {\"type\": \"[1]\", \"text\": user_question},\n            {\"type\": \"[2]\", \"image_url\": {\"url\": image_url}},\n        ],\n    }],\n)"
+    },
+    {
+      "id": "f4ba2675-a4ee-5eb4-abdc-4604367dcb22",
+      "type": "group",
+      "prompt": "You are developing an application that extracts structured information from different types of content by using Azure Content Understanding in Foundry Tools. You need to extract scanned invoices in the PDF format and voicemail recordings in the WAV format. Which type of analyzer should you use for each content type? Select the appropriate analyzer for each target.",
+      "items": [
+        {
+          "id": "e63a0389-485e-5317-a60a-16e9b9d595cf",
+          "text": "Scanned invoices (PDF)",
+          "options": [
+            {
+              "id": "cc825070-c9ff-5b40-a05c-c642b8b22ce5",
+              "label": "audio analyzer",
+              "isCorrect": false
+            },
+            {
+              "id": "5afe5444-40da-5bf5-a6ca-f5bdf7230782",
+              "label": "document analyzer",
+              "isCorrect": true
+            },
+            {
+              "id": "5fc203e7-c773-5698-aae9-deec0d59deef",
+              "label": "image analyzer",
+              "isCorrect": false
+            },
+            {
+              "id": "87aaca46-8087-5d2d-a268-e733b4684a06",
+              "label": "video analyzer",
+              "isCorrect": false
+            }
+          ]
+        },
+        {
+          "id": "947967b3-dac3-584e-a15f-f75495c57537",
+          "text": "Voicemail recordings (WAV)",
+          "options": [
+            {
+              "id": "c2c37f86-4d1f-5096-a14d-d8d218b42554",
+              "label": "audio analyzer",
+              "isCorrect": true
+            },
+            {
+              "id": "fce0ce8a-5793-5199-adfb-362b8e25f645",
+              "label": "document analyzer",
+              "isCorrect": false
+            },
+            {
+              "id": "26fdcc1e-0431-5681-ac85-d9db47608b6d",
+              "label": "image analyzer",
+              "isCorrect": false
+            },
+            {
+              "id": "3362153a-c327-5e5f-ae49-94dd3045c9de",
+              "label": "video analyzer",
+              "isCorrect": false
+            }
+          ]
+        }
+      ],
+      "options": [],
+      "explanation": "Invoices are structured paperwork → document analyzer (OCR + layout). Voicemails are audio → audio analyzer (transcription + entities).",
+      "isPinned": false,
+      "fixedPosition": null
+    }
+  ]
+}

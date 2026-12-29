@@ -191,6 +191,41 @@
             </details>
           </template>
 
+          <!-- Pregunta compuesta: un resultado por sub-ítem -->
+          <template v-else-if="q.type === 'group'">
+            <div v-for="(it, j) in q.items" :key="it.id" style="margin-top:6px;border:1px solid var(--bd);border-radius:8px;padding:8px 12px">
+              <b style="font-size:13px">{{ i + 1 }}.{{ j + 1 }} {{ it.text }}</b>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+                <span
+                  v-for="o in it.options" :key="o.id"
+                  style="font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--bd)"
+                  :style="o.id === groupPick(detail.answers[q.id], it.id)
+                    ? (o.isCorrect ? 'background:var(--okb);color:var(--ok);border-color:var(--ok)' : 'background:var(--kob);color:var(--ko);border-color:var(--ko)')
+                    : (o.isCorrect ? 'background:var(--okb);color:var(--ok);opacity:.7' : '')"
+                >
+                  {{ o.label }}<b v-if="o.id === groupPick(detail.answers[q.id], it.id)"> ← marcada</b><b v-else-if="o.isCorrect"> (correcta)</b>
+                </span>
+              </div>
+              <div v-if="!groupPick(detail.answers[q.id], it.id)" class="mu" style="font-size:12px;margin-top:4px">Sin respuesta</div>
+            </div>
+          </template>
+
+          <!-- Multi-selección: todas las marcadas vs todas las correctas -->
+          <div v-else-if="q.type === 'multi'" style="margin-top:6px;display:grid;gap:4px">
+            <div
+              v-for="o in q.options" :key="o.id"
+              style="font-size:13px;padding:4px 10px;border-radius:8px"
+              :style="multiPicked(detail.answers[q.id], o.id)
+                ? (o.isCorrect ? 'background:var(--okb);color:var(--ok)' : 'background:var(--kob);color:var(--ko)')
+                : (o.isCorrect ? 'background:var(--okb);color:var(--ok);opacity:.7' : '')"
+            >
+              {{ o.label }}
+              <b v-if="multiPicked(detail.answers[q.id], o.id)"> ← marcada</b>
+              <b v-else-if="o.isCorrect"> (correcta)</b>
+            </div>
+            <div v-if="!detail.answers[q.id]" class="mu" style="font-size:13px">Sin respuesta</div>
+          </div>
+
           <!-- Opción múltiple -->
           <div v-else style="margin-top:6px;display:grid;gap:4px">
             <div
@@ -274,6 +309,16 @@ function fmtDate(v: string | number | null | undefined) {
   return isNaN(d.getTime()) ? String(v) : d.toLocaleString()
 }
 
+/** group: opción elegida para un sub-ítem (formato "itemId:optId,..."). */
+function groupPick(raw: unknown, itemId: string): string | null {
+  const pair = String(raw ?? '').split(',').find(p => p.split(':')[0] === itemId)
+  return pair ? pair.split(':')[1] ?? null : null
+}
+/** multi: ¿la opción está entre las marcadas? (formato "idA,idE"). */
+function multiPicked(raw: unknown, optId: string): boolean {
+  return String(raw ?? '').split(',').includes(optId)
+}
+
 async function openDetail(code: string) {
   detailLoading.value = code
   try {
@@ -289,7 +334,6 @@ async function openDetail(code: string) {
 }
 
 const ATTEMPT_HEADERS = ['Código', 'Inicio', 'Entrega', 'Postulante', 'QuizId', 'Quiz', 'Puntaje', 'Máximo', 'Mínimo', 'Aprobado', 'Correctas', 'Incorrectas', 'Sin responder', 'Motivo', 'Minutos']
-
 function attemptRow(a: AttemptRow) {
   return [a.code, fmtDate(a.startedAt), fmtDate(a.submittedAt), a.name, a.quizId, a.quizTitle,
     a.score, a.maxScore, a.passingScore, a.passed ? 'SI' : 'NO',
@@ -323,11 +367,34 @@ function attemptSheet(doc: AttemptDoc) {
   const firstOk = Object.values(doc.evaluations ?? {}).find(e => e.status === 'ok')
   doc.snapshot.forEach((q, i) => {
     const sel = doc.answers[q.id]
+    const vp = firstOk?.porPregunta?.find(p => p.n === i + 1)
+    const tail = hasVerdicts ? [vp?.veredicto ?? '', vp?.nota ?? ''] : []
+    if (q.type === 'group') {
+      // Una fila por sub-ítem, igual que la hoja «Detalle» del backend
+      ;(q.items ?? []).forEach((it, j) => {
+        const oid = groupPick(sel, it.id)
+        const chosen = it.options.find(o => o.id === oid)
+        const right = it.options.find(o => o.isCorrect)
+        const res = !chosen ? 'sin responder' : chosen.isCorrect ? 'correcta' : 'incorrecta'
+        rows.push([`${i + 1}.${j + 1}`, it.text, chosen?.label ?? '', right?.label ?? '', res, ...tail])
+      })
+      return
+    }
+    if (q.type === 'multi') {
+      const picked = String(sel ?? '').split(',').filter(Boolean)
+      const selLabel = q.options.filter(o => picked.includes(o.id)).map(o => o.label).join(' + ')
+      const rights = q.options.filter(o => o.isCorrect)
+      const hits = rights.filter(o => picked.includes(o.id)).length
+      const wrong = q.options.filter(o => !o.isCorrect && picked.includes(o.id)).length
+      const earn = Math.max(0, hits - wrong)
+      const res = !picked.length ? 'sin responder' : earn === rights.length ? 'correcta' : earn === 0 ? 'incorrecta' : `parcial (${earn}/${rights.length})`
+      rows.push([String(i + 1), q.prompt, selLabel, rights.map(o => o.label).join(' + '), res, ...tail])
+      return
+    }
     const selLabel = sel ? q.options.find(o => o.id === sel)?.label ?? sel : (q.type === 'open' ? (doc.answers[q.id] || '(sin respuesta)') : '(sin respuesta)')
     const okLabel = q.options.find(o => o.isCorrect)?.label ?? ''
     const res = q.type === 'open' ? (sel && String(sel).trim() ? 'abierta' : 'sin responder') : (!sel ? 'sin responder' : q.options.find(o => o.id === sel)?.isCorrect ? 'correcta' : 'incorrecta')
-    const vp = firstOk?.porPregunta?.find(p => p.n === i + 1)
-    rows.push([String(i + 1), q.prompt, selLabel, okLabel, res, ...(hasVerdicts ? [vp?.veredicto ?? '', vp?.nota ?? ''] : [])])
+    rows.push([String(i + 1), q.prompt, selLabel, okLabel, res, ...tail])
   })
   return rows
 }

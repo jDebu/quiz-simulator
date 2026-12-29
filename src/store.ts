@@ -34,8 +34,12 @@ function attemptFromPayload(p: ExamPayload): Attempt {
   const skew = now - (p.serverNow ?? now)
   const questions: Question[] = (p.questions ?? []).map(q => ({
     id: q.id, prompt: q.prompt, explanation: '', isPinned: false, fixedPosition: null,
-    type: q.type === 'open' ? 'open' : 'mcq', concept: q.concept,
-    options: q.options.map(o => ({ id: o.id, label: o.label, isCorrect: false })),
+    type: q.type ?? 'mcq', concept: q.concept, code: q.code, image: q.image,
+    options: (q.options ?? []).map(o => ({ id: o.id, label: o.label, isCorrect: false })),
+    items: q.items?.map(it => ({
+      id: it.id, text: it.text,
+      options: it.options.map(o => ({ id: o.id, label: o.label, isCorrect: false })),
+    })),
   }))
   return {
     code: p.code, candidateName: p.name, quizId: quiz.id, quiz, questions,
@@ -402,16 +406,42 @@ export const useAppStore = defineStore('app', () => {
       return result
     }
 
-    // Local mode: client-side scoring
-    let correct = 0, incorrect = 0, unanswered = 0
+    // Local mode: client-side scoring (unidades: ítems de group, correctas de multi, 1 por mcq)
+    let correct = 0, incorrect = 0, unanswered = 0, maxUnits = 0
     for (const q of a.questions) {
+      if (q.type === 'group') {
+        const picks: Record<string, string> = {}
+        for (const pair of String(a.answers[q.id] ?? '').split(',')) {
+          const [k, v] = pair.split(':')
+          if (k && v) picks[k] = v
+        }
+        for (const it of q.items ?? []) {
+          maxUnits++
+          const oid = picks[it.id]
+          if (!oid) { unanswered++; continue }
+          it.options.find(o => o.id === oid)?.isCorrect ? correct++ : incorrect++
+        }
+        continue
+      }
+      if (q.type === 'multi') {
+        const picked = new Set(String(a.answers[q.id] ?? '').split(',').filter(Boolean))
+        const rights = q.options.filter(o => o.isCorrect)
+        maxUnits += rights.length
+        if (!picked.size) { unanswered += rights.length; continue }
+        const hits = rights.filter(o => picked.has(o.id)).length
+        const wrongPicks = q.options.filter(o => !o.isCorrect && picked.has(o.id)).length
+        const earn = Math.max(0, hits - wrongPicks)
+        correct += earn; incorrect += rights.length - earn
+        continue
+      }
+      maxUnits++
       const optId = a.answers[q.id]
       if (optId === null) { unanswered++; continue }
       q.options.find(o => o.id === optId)?.isCorrect ? correct++ : incorrect++
     }
     const result: AttemptResult = {
       score: correct * a.quiz.pointsPerQuestion,
-      maxScore: a.quiz.questionsPerExam * a.quiz.pointsPerQuestion,
+      maxScore: maxUnits * a.quiz.pointsPerQuestion,
       passingScore: a.quiz.passingScore,
       passed: correct * a.quiz.pointsPerQuestion >= a.quiz.passingScore,
       correctCount: correct,
