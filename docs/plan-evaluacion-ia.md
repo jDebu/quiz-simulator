@@ -138,9 +138,44 @@ probes, redFlags, respuesta del candidato, tiempo en pantalla, ⚠ señales).
    + `response_format json_object` → iterar hasta que el JSON salga estable.
 3. Casos borde: intento con todo «sin respuesta», respuestas de 1 palabra,
    muchas señales de paste → ver que el JSON siga siendo válido y coherente.
-4. Tamaño: con 22 preguntas el prompt queda ~15-30k tokens; gpt-oss-120b tiene
-   contexto 128k — OK, pero medir latencia (si > ~20 s, partir en 2 llamadas:
-   por-pregunta y luego síntesis).
+4. Tamaño: con 22 preguntas el markdown crudo son ~9k tokens — **supera el TPM
+   free (8000)**. Verificado: compactar el prompt a ~5k tokens lo hace caber
+   en UNA llamada (~3.4 s, contrato JSON OK con `apps-script/test-groq-eval.js`).
+
+### Compactación del prompt (probada, 36.6k → 20.8k chars)
+- Quitar `## Instrucciones para el evaluador` — el system prompt ya las da.
+- Quitar `### Por pregunta` (señales) — el resumen global de señales basta.
+- Quitar bloques `**Repreguntas sugeridas:**` — son guía para entrevistador
+  humano; el LLM evalúa con Esperado + Red flags.
+- Modelos alternativos probados y descartados: `gpt-oss-20b` (mismo TPM 8000),
+  `qwen/qwen3.8-27b` (OTPM 1000 — no da para el reporte), `gemma2-9b-it` (dado
+  de baja en Groq). → **gpt-oss-120b queda como modelo único viable en free.**
+
+### Conteo de tokens antes de enviar
+- **En scripts de prueba**: `@dqbd/tiktoken` (devDependency, local y gratis) con
+  encoding `o200k_base` — la familia que usa gpt-oss. Da el número real.
+- **En Apps Script** no hay tokenizer: estimar `chars/4` y dejar margen —
+  si `prompt.length/4 > 7000` → recortar más (primero `goodSigns`, luego
+  truncar `expectedAnswer` largos) antes de llamar. Regla: nunca llamar si la
+  estimación supera ~7200 tokens, así evitamos gastar cuota en un 413.
+- Guardar siempre el `.compact.md` enviado (el script ya lo hace) como
+  referencia/auditoría de qué vio el modelo.
+
+### Validación del JSON devuelto (observado en pruebas reales)
+- `gpt-oss-120b` puede **omitir preguntas** en `porPregunta` (devolvió 20/22 en
+  un intento real). El backend debe: contar `### N.` del prompt, rellenar los
+  faltantes como `"sin respuesta"/"sin veredicto"` y/o reintentar 1 vez.
+- `evidenciaSospecha` y `resumenCorto` salen correctos; el formato json_object
+  no se ha roto en ninguna prueba.
+
+### Corpus de prueba real
+- `apps-script/build-eval-md.js` convierte cada Excel de
+  `prompts/quiz-simulator/all_interviews/` en eval-md (respuestas reales
+  transcritas por el entrevistador, sin telemetría) en
+  `prompts/quiz-simulator/eval-mds/<nombre>.md`. Todos los generados miden
+  4.5k-6k tokens → caben en UNA llamada sin compactación extra.
+- `test-groq-eval.js <md>` evalúa cualquiera de ellos y guarda
+  `<nombre>.eval.json` + `<nombre>.compact.md`.
 
 ## 7. Fases de implementación
 

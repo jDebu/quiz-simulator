@@ -28,7 +28,21 @@ function compact(input) {
     .trim()
 }
 const md = compact(raw)
-console.log(`📄 ${path.basename(mdFile)}: ${raw.length} → ${md.length} chars (~${Math.round(md.length / 4)} tokens)`)
+
+/* Conteo real de tokens: tiktoken (local, gratis). gpt-oss usa la familia o200k;
+   en Apps Script no hay tokenizer — ahí se estima chars/4 y se deja margen. */
+let tokCount = Math.round(md.length / 4)
+try {
+  const { get_encoding } = require('@dqbd/tiktoken')
+  const enc = get_encoding('o200k_base')
+  tokCount = enc.encode(md).length
+  enc.free()
+} catch { /* sin tiktoken: estimación chars/4 */ }
+
+const compactFile = mdFile.replace(/\.md$/, '') + '.compact.md'
+fs.writeFileSync(compactFile, md)
+console.log(`📄 ${path.basename(mdFile)}: ${raw.length} → ${md.length} chars · ${tokCount} tokens reales`)
+console.log(`💾 compactado → ${compactFile}`)
 
 /* System prompt = contrato del plan (docs/plan-evaluacion-ia.md §2) */
 const SYSTEM = `Eres un evaluador técnico senior. Evalúas entrevistas con preguntas abiertas.
@@ -89,7 +103,12 @@ async function main() {
   const missing = reqs.filter(k => !(k in ev))
   if (missing.length) console.error('⚠️ faltan claves:', missing.join(', '))
   if (!Array.isArray(ev.porPregunta)) console.error('⚠️ porPregunta no es array')
-  else console.log(`✅ contrato OK — ${ev.porPregunta.length} items porPregunta`)
+  else {
+    const expectedN = (md.match(/^### \d+\./gm) || []).length
+    const missing = expectedN && ev.porPregunta.length !== expectedN
+      ? ` ⚠️ ${expectedN - ev.porPregunta.length} preguntas sin veredicto` : ''
+    console.log(`✅ contrato OK — ${ev.porPregunta.length}/${expectedN || '?'} items porPregunta${missing}`)
+  }
 
   console.log('\n═══ EVALUACIÓN ═══')
   console.log(`Nivel: ${ev.nivel} · Recomendación: ${ev.recomendacion} · Sospecha: ${ev.sospechaApoyo}`)
