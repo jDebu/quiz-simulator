@@ -19,6 +19,13 @@ export function newId(): string {
 export const DRIVE = !SUPABASE_ENABLED && API_ENABLED
 export const BACKEND: 'supabase' | 'drive' | 'local' = SUPABASE_ENABLED ? 'supabase' : DRIVE ? 'drive' : 'local'
 
+/** Unidades calificables de una pregunta: ítems de 'group', correctas de 'multi', 1 en el resto. */
+export function unitsOf(q: Pick<Question, 'type' | 'options'> & { items?: { options: unknown[] }[] }): number {
+  if (q.type === 'group') return (q.items ?? []).length
+  if (q.type === 'multi') return q.options.filter(o => o.isCorrect).length
+  return 1
+}
+
 function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
@@ -311,7 +318,7 @@ export const useAppStore = defineStore('app', () => {
         questionsPerExam: safeQuiz.questionsPerExam,
         pointsPerQuestion: safeQuiz.pointsPerQuestion,
         passingScore: safeQuiz.passingScore,
-        maxScore: safeQuiz.questionsPerExam * safeQuiz.pointsPerQuestion,
+        maxScore: questions.reduce((s, q) => s + unitsOf(q), 0) * safeQuiz.pointsPerQuestion,
       }
       const { data: row, error: err2 } = await supabase.from('attempts').insert({
         quiz_id: safeQuiz.id,
@@ -461,7 +468,8 @@ export const useAppStore = defineStore('app', () => {
       return `El banco tiene ${quiz.questions.length} preguntas y el examen pide ${quiz.questionsPerExam}.`
     if (reserved > quiz.questionsPerExam)
       return `Hay ${reserved} fijas/con posición, pero el examen solo lleva ${quiz.questionsPerExam}.`
-    if (quiz.passingScore > quiz.questionsPerExam * quiz.pointsPerQuestion)
+    const maxUnits = quiz.questions.map(unitsOf).sort((a, b) => b - a).slice(0, quiz.questionsPerExam).reduce((s, u) => s + u, 0)
+    if (quiz.passingScore > maxUnits * quiz.pointsPerQuestion)
       return 'El mínimo supera el puntaje máximo.'
     return null
   }
