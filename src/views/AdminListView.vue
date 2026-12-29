@@ -222,10 +222,22 @@ function validateQuizJson(raw: unknown): Quiz {
   const interview = q.mode === 'interview'
   for (const [i, x] of q.questions.entries()) {
     if (!x?.prompt) throw new Error(`Pregunta ${i + 1}: enunciado vacío`)
-    const open = x.type === 'open'
-    if (!open || !interview) {
-      if (!Array.isArray(x?.options) || x.options.length < 2) throw new Error(`Pregunta ${i + 1}: mínimo 2 opciones`)
-      if (x.options.filter((o) => o?.isCorrect).length !== 1) throw new Error(`Pregunta ${i + 1}: debe tener exactamente 1 opción correcta`)
+    if (x.type === 'open' && interview) continue
+    if (x.type === 'group') {
+      if (!Array.isArray(x.items) || x.items.length < 1) throw new Error(`Pregunta ${i + 1}: debe tener sub-ítems`)
+      for (const [j, it] of x.items.entries()) {
+        if (!it?.text) throw new Error(`Pregunta ${i + 1}: sub-ítem ${j + 1} sin texto`)
+        if (!Array.isArray(it.options) || it.options.length < 2) throw new Error(`Pregunta ${i + 1}, sub-ítem ${j + 1}: mínimo 2 opciones`)
+        if (it.options.filter((o) => o?.isCorrect).length !== 1) throw new Error(`Pregunta ${i + 1}, sub-ítem ${j + 1}: debe tener exactamente 1 opción correcta`)
+      }
+      continue
+    }
+    if (!Array.isArray(x?.options) || x.options.length < 2) throw new Error(`Pregunta ${i + 1}: mínimo 2 opciones`)
+    const nCorrect = x.options.filter((o) => o?.isCorrect).length
+    if (x.type === 'multi') {
+      if (nCorrect < 2) throw new Error(`Pregunta ${i + 1}: multi-selección necesita al menos 2 opciones correctas`)
+    } else if (nCorrect !== 1) {
+      throw new Error(`Pregunta ${i + 1}: debe tener exactamente 1 opción correcta`)
     }
   }
   return {
@@ -242,12 +254,21 @@ function validateQuizJson(raw: unknown): Quiz {
     noBack: !!q.noBack,
     questions: q.questions.map((x) => ({
       id: x.id ?? crypto.randomUUID(),
-      type: x.type === 'open' ? 'open' : 'mcq',
+      type: x.type === 'open' || x.type === 'multi' || x.type === 'group' ? x.type : 'mcq',
       prompt: x.prompt,
       explanation: x.explanation ?? '',
       isPinned: !!x.isPinned,
       fixedPosition: x.fixedPosition ?? null,
       options: (x.options ?? []).map((o) => ({ id: o.id ?? crypto.randomUUID(), label: String(o.label), isCorrect: !!o.isCorrect })),
+      ...(x.type === 'group' ? {
+        items: (x.items ?? []).map((it) => ({
+          id: it.id ?? crypto.randomUUID(),
+          text: String(it.text),
+          options: (it.options ?? []).map((o) => ({ id: o.id ?? crypto.randomUUID(), label: String(o.label), isCorrect: !!o.isCorrect })),
+        })),
+      } : {}),
+      ...(x.code ? { code: String(x.code) } : {}),
+      ...(x.image ? { image: String(x.image) } : {}),
       // Guía de evaluación (preguntas abiertas)
       ...(x.type === 'open' ? {
         concept: x.concept ?? '', conceptDetail: x.conceptDetail ?? '',

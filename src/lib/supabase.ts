@@ -7,7 +7,8 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 export const USE_SUPABASE = import.meta.env.VITE_USE_SUPABASE === 'true'
 export const SUPABASE_ENABLED = USE_SUPABASE && !!(url && key)
 
-export const supabase = createClient(
-  url || 'http://placeholder',
-  key || 'placeholder',
-)
+// Con Supabase apagado no se crea el cliente: evita el intento de restaurar
+// sesión (refresh_token) contra el proyecto cuando url+key existen pero está off.
+export const supabase = SUPABASE_ENABLED
+  ? createClient(url, key)
+  : (null as unknown as ReturnType<typeof createClient>)
