@@ -19,12 +19,14 @@ function mkFolder(name) {
   f.getFoldersByName = n => iter(f.folders.filter(x => x.name === n))
   f.createFolder = n => { const c = mkFolder(n); f.folders.push(c); return c }
   f.getFilesByName = n => iter(f.files.filter(x => x.name === n && !x.trashed))
+  f.getFiles = () => iter(f.files.filter(x => !x.trashed))
   f.createFile = (n, content) => { const x = mkFile(n, content); f.files.push(x); return x }
   folders.set(f.id, f)
   return f
 }
 function mkFile(name, content) {
   const x = { id: 'fi' + ++seq, name, content: String(content), trashed: false }
+  x.getName = () => x.name
   x.getBlob = () => ({ getDataAsString: () => x.content })
   x.setContent = c => { x.content = String(c); return x }
   x.setTrashed = t => { x.trashed = t }
@@ -51,6 +53,8 @@ function mkSheetApi(rows) {
     appendRow: r => { rows.push([...r]); return api },
     getRange: (r, c, nr = 1, nc = 1) => ({
       getValues: () => rows.slice(r - 1, r - 1 + nr).map(x => x.slice(c - 1, c - 1 + nc)),
+      getValue: () => (rows[r - 1] || [])[c - 1] ?? '',
+      setValue: v => { (rows[r - 1] = rows[r - 1] || [])[c - 1] = v; return { setFontWeight: () => {} } },
       setValues: v => { v.forEach((row, i) => { rows[r - 1 + i] = [...row] }); return { setFontWeight: () => {} } },
       setFontWeight: () => {},
     }),
@@ -80,11 +84,24 @@ const Utilities = {
 }
 const ContentService = { createTextOutput: t => ({ text: t, setMimeType() { return this } }), MimeType: { JSON: 'json' } }
 const Logger = { log: () => {} }
+/* Respuesta Groq enlatada: el test controla qué devuelve el "modelo". */
+let groqReply = { nivel: 'mid', recomendacion: 'avanzar con dudas', resumenCorto: 'ok', reporteReclutador: 'r', sospechaApoyo: 'ninguna', porPregunta: [] }
+let groqCalls = []
+const UrlFetchApp = {
+  fetch: (url, opts) => {
+    groqCalls.push({ url, payload: JSON.parse(opts.payload) })
+    return {
+      getResponseCode: () => 200,
+      getContentText: () => JSON.stringify({ choices: [{ message: { content: JSON.stringify(groqReply) } }] }),
+    }
+  },
+}
+const ScriptApp = { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyMinutes: () => ({ create: () => ({}) }) }) }) }
 
 const code = fs.readFileSync(path.join(__dirname, 'quiz-db.gs'), 'utf8')
-const names = ['DriveApp', 'SpreadsheetApp', 'PropertiesService', 'CacheService', 'LockService', 'Utilities', 'ContentService', 'Logger']
-const api = new Function(...names, code + '\nreturn { doPost, doGet, setup, CFG }')(
-  DriveApp, SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ContentService, Logger,
+const names = ['DriveApp', 'SpreadsheetApp', 'PropertiesService', 'CacheService', 'LockService', 'Utilities', 'ContentService', 'Logger', 'UrlFetchApp', 'ScriptApp']
+const api = new Function(...names, code + '\nreturn { doPost, doGet, setup, CFG, processEvalQueue, buildEvalPrompt_, compactEvalPrompt_ }')(
+  DriveApp, SpreadsheetApp, PropertiesService, CacheService, LockService, Utilities, ContentService, Logger, UrlFetchApp, ScriptApp,
 )
 
 const call = (action, body = {}, token) => JSON.parse(api.doPost({ postData: { contents: JSON.stringify({ action, token, ...body }) } }).text)
@@ -329,6 +346,97 @@ t('invites: enlace de candidato de un solo intento + noBack', () => {
   assert.ok(p3.result, 'devuelve el resultado para el aviso')
 
   ok(call('setPublished', { id: quiz.id, published: false }, adminTok), 'despublicar para limpieza')
+})
+
+t('evaluación IA: cola → trigger → persistencia (modelo mockeado)', () => {
+  propsStore.GROQ_API_KEY = 'gsk-test'
+  const iq = {
+    id: 'iqtest', title: 'Entrevista eval', entity: 'Test', mode: 'interview',
+    timeLimitMinutes: 30, timePerQuestionSeconds: 60, questionsPerExam: 2,
+    pointsPerQuestion: 1, passingScore: 0, published: true,
+    questions: [
+      { id: 'q1', type: 'open', prompt: '¿Pipeline lento?', expectedAnswer: 'broadcast join y cache', concept: 'Spark', redFlags: ['no mide'], options: [], isPinned: true, fixedPosition: 1 },
+      { id: 'q2', type: 'open', prompt: '¿Idempotencia?', expectedAnswer: 'mismo resultado al repetir', options: [], isPinned: true, fixedPosition: 2 },
+    ],
+  }
+  ok(call('saveQuiz', { quiz: iq }, adminTok), 'save quiz eval')
+
+  const models = ok(call('evalModels', {}, adminTok), 'evalModels').models
+  assert.ok(models.some(m => m.id === 'groq/openai/gpt-oss-120b' && m.configured), 'modelo listado como configurado')
+
+  const code1 = ok(call('startExam', { quizId: 'iqtest', name: 'Candidata A' }), 'start').code
+  ok(call('submitExam', { code: code1, answers: { q1: 'usaría broadcast join y cache', q2: 'repetir da lo mismo' }, reason: 'manual' }), 'submit')
+
+  fail(call('evaluateAttempt', { code: code1, modelId: 'groq/openai/gpt-oss-120b' }), /Sesión/, 'eval requiere sesión')
+  const q1 = ok(call('evaluateAttempt', { code: code1, modelId: 'groq/openai/gpt-oss-120b' }, adminTok), 'encolar')
+  assert.strictEqual(q1.queued, true)
+  assert.strictEqual(q1.position, 1)
+  const st1 = ok(call('evalStatus', { code: code1 }, adminTok), 'status').pending
+  assert.strictEqual(st1[0].position, 1, 'posición 1 en cola')
+  const dup = ok(call('evaluateAttempt', { code: code1, modelId: 'groq/openai/gpt-oss-120b' }, adminTok), 're-encolar')
+  assert.strictEqual(dup.queued, true, 'ya pendiente → no duplica')
+
+  groqReply = { nivel: 'mid', recomendacion: 'avanzar con dudas', resumenCorto: 'resumen', reporteReclutador: 'rep', sospechaApoyo: 'ninguna', porPregunta: [{ n: 1, veredicto: 'correcta', nota: 'bien', senior: true }] }
+  groqCalls = []
+  api.processEvalQueue()
+  const doc1 = ok(call('getAttemptDetail', { code: code1 }, adminTok), 'detalle').attempt
+  const ev = doc1.evaluations['groq/openai/gpt-oss-120b']
+  assert.strictEqual(ev.status, 'ok')
+  assert.strictEqual(ev.nivel, 'mid')
+  assert.strictEqual(ev.porPregunta.length, 2, 'completitud: rellena la pregunta sin veredicto')
+  assert.strictEqual(ev.porPregunta[1].veredicto, 'sin respuesta')
+  assert.strictEqual(groqCalls.length, 1, 'una llamada al modelo')
+  const sent = groqCalls[0].payload
+  assert.strictEqual(sent.model, 'openai/gpt-oss-120b')
+  assert.strictEqual(sent.max_completion_tokens, 3000)
+  assert.ok(sent.messages[1].content.includes('broadcast join'), 'prompt lleva la respuesta')
+  assert.ok(sent.messages[1].content.includes('Esperado (senior)'), 'prompt lleva la guía')
+
+  const tabs = [...sheets.values()][0]
+  assert.strictEqual(tabs.Evaluaciones.length, 2, 'fila en hoja Evaluaciones')
+  assert.strictEqual(tabs.Evaluaciones[1][4], 'mid')
+  const row = tabs.Intentos.find(r => r[0] === code1)
+  assert.strictEqual(row[15], 'mid · avanzar con dudas', 'Veredicto IA en Intentos')
+
+  // Cooldown: re-evaluar de inmediato queda en cola porque EVAL_LAST_groq es reciente
+  ok(call('evaluateAttempt', { code: code1, modelId: 'groq/openai/gpt-oss-120b', retry: true }, adminTok), 're-eval')
+  api.processEvalQueue()
+  assert.strictEqual(ok(call('evalStatus', { code: code1 }, adminTok)).pending.length, 1, 'cooldown la deja en cola')
+  propsStore.EVAL_LAST_groq = '0'
+  api.processEvalQueue()
+  assert.strictEqual(ok(call('getAttemptDetail', { code: code1 }, adminTok)).attempt.evaluations['groq/openai/gpt-oss-120b'].status, 'ok')
+
+  // Tope de cola: 3 pendientes → el cuarto rebota
+  const extras = []
+  for (let i = 0; i < 3; i++) {
+    const c = ok(call('startExam', { quizId: 'iqtest', name: 'Cand ' + i }), 'start ' + i).code
+    ok(call('submitExam', { code: c, answers: {}, reason: 'manual' }), 'submit ' + i)
+    ok(call('evaluateAttempt', { code: c, modelId: 'groq/openai/gpt-oss-120b' }, adminTok), 'encolar ' + i)
+    extras.push(c)
+  }
+  fail(call('evaluateAttempt', { code: code1, modelId: 'groq/openai/gpt-oss-120b', retry: true }, adminTok), /llena/, 'cola llena rebota')
+
+  fail(call('evaluateAttempt', { code: ex.code, modelId: 'groq/openai/gpt-oss-120b' }, adminTok), /entrevistas/, 'examen MCQ rechazado')
+
+  // Vaciar la cola (cada procesamiento activa cooldown → se fuerza)
+  for (let i = 0; i < 4; i++) { propsStore.EVAL_LAST_groq = '0'; api.processEvalQueue() }
+  assert.strictEqual(ok(call('evalStatus', { code: code1 }, adminTok)).queueSize, 0, 'cola vacía')
+
+  ok(call('deleteQuiz', { id: 'iqtest' }, adminTok), 'limpieza')
+})
+
+t('compactEvalPrompt_: recorta guía, nunca respuestas', () => {
+  const doc = {
+    name: 'X', quizTitle: 'Q', snapshot: [
+      { id: 'a', type: 'open', concept: 'C1', prompt: '¿preg?', expectedAnswer: 'x'.repeat(900), answers: {} },
+    ], answers: { a: 'mi respuesta literal' }, signals: [], qTimes: {},
+  }
+  const md = api.buildEvalPrompt_(doc)
+  assert.ok(md.includes('**Pregunta:** ¿preg?') && md.includes('mi respuesta literal'))
+  const c = api.compactEvalPrompt_(md)
+  assert.ok(!c.includes('**Pregunta:**'), 'quita línea Pregunta')
+  assert.ok(c.includes('…'), 'trunca Esperado >700')
+  assert.ok(c.includes('mi respuesta literal'), 'respuesta intacta')
 })
 
 t('deleteQuiz / setPublished', () => {

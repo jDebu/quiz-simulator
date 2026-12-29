@@ -59,6 +59,8 @@ export interface AttemptRow {
   code: string; startedAt: string; submittedAt: string; name: string; quizId: string; quizTitle: string
   score: number; maxScore: number; passingScore: number; passed: boolean
   correctCount: number; incorrectCount: number; unansweredCount: number; reason: string; minutes: number
+  /** Columna «Veredicto IA» de la hoja Intentos ("nivel · recomendación"), si ya se evaluó */
+  aiVerdict?: string
 }
 export interface DetailRow { code: string; name: string; n: number; questionId: string; prompt: string; answer: string; correct: string; result: string }
 
@@ -94,6 +96,25 @@ export const apiSetPublished = (id: string, published: boolean) => call<{ quiz: 
 export const apiListAttempts = (quizId?: string) => call<{ attempts: AttemptRow[] }>('listAttempts', { quizId }, true).then(r => r.attempts)
 export const apiExportAttempts = (quizId: string) => call<{ attempts: AttemptRow[]; details: DetailRow[] }>('exportAttempts', { quizId }, true)
 
+/* ── Evaluación IA ── */
+export interface EvalPerQuestion { n: number; veredicto: 'correcta' | 'parcial' | 'incorrecta' | 'sin respuesta'; nota: string; senior: boolean }
+export interface Evaluation {
+  status: 'ok' | 'error' | 'pending'
+  model: string
+  evaluatedAt?: string
+  queuedAt?: string
+  nivel?: string; recomendacion?: string; resumenCorto?: string; reporteReclutador?: string
+  sospechaApoyo?: 'ninguna' | 'leve' | 'alta'; evidenciaSospecha?: string
+  porPregunta?: EvalPerQuestion[]
+  error?: string
+}
+export interface EvalModelInfo { id: string; label: string; configured: boolean }
+export const apiEvalModels = () => call<{ models: EvalModelInfo[] }>('evalModels', {}, true).then(r => r.models)
+export const apiEvaluateAttempt = (code: string, modelId: string, retry = false) =>
+  call<{ queued: boolean; position?: number; evaluation?: Evaluation }>('evaluateAttempt', { code, modelId, retry }, true)
+export const apiEvalStatus = (code: string) =>
+  call<{ evaluations: Record<string, Evaluation>; pending: { modelId: string; position: number }[]; queueSize: number }>('evalStatus', { code }, true)
+
 export interface AttemptDoc {
   code: string; name: string; quizId: string; quizTitle: string; startedAt: string; submittedAt: string | null
   mode?: string
@@ -103,6 +124,8 @@ export interface AttemptDoc {
   signals?: AttemptSignal[]
   /** Ms por número de pregunta (clave como string al venir de JSON) */
   qTimes?: Record<string, number>
+  /** Evaluaciones IA por modelo (id → resultado) */
+  evaluations?: Record<string, Evaluation>
 }
 export const apiAttemptDetail = (code: string) => call<{ attempt: AttemptDoc }>('getAttemptDetail', { code }, true).then(r => r.attempt)
 

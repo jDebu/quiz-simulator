@@ -42,8 +42,53 @@ const CFG = {
   ROLES: ['admin', 'operator'],
 }
 
-const ATTEMPT_HEADERS = ['Código', 'Inicio', 'Entrega', 'Nombre', 'QuizId', 'Quiz', 'Puntaje', 'Máximo', 'Mínimo', 'Aprobado', 'Correctas', 'Incorrectas', 'Sin responder', 'Motivo', 'Minutos']
+const ATTEMPT_HEADERS = ['Código', 'Inicio', 'Entrega', 'Nombre', 'QuizId', 'Quiz', 'Puntaje', 'Máximo', 'Mínimo', 'Aprobado', 'Correctas', 'Incorrectas', 'Sin responder', 'Motivo', 'Minutos', 'Veredicto IA']
 const DETAIL_HEADERS = ['Código', 'Nombre', 'QuizId', 'N°', 'PreguntaId', 'Pregunta', 'Respuesta', 'Correcta', 'Resultado']
+const EVAL_HEADERS = ['Código', 'Nombre', 'QuizId', 'Modelo', 'Nivel', 'Recomendación', 'Resumen', 'Sospecha apoyo', 'Evaluado']
+
+/* ── Evaluación IA: registro de proveedores ──
+ * Cada modelo declara su endpoint, la Script Property con su key, cuánto
+ * esperar entre llamadas (cooldown por TPM del tier) y si aplica la
+ * compactación profunda del prompt (solo la necesita Groq free tier).
+ * Para agregar otro modelo: una entrada aquí + su key en Script Properties. */
+const EVAL_MODELS = {
+  'groq/openai/gpt-oss-120b': {
+    label: 'Groq · gpt-oss-120b',
+    provider: 'groq',
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    model: 'openai/gpt-oss-120b',
+    keyProp: 'GROQ_API_KEY',
+    maxCompletionTokens: 3000,
+    cooldownS: 65,
+    deep: true,                    // tokenizer de Groq infla ~40% → pasada 2
+    promptBudgetChars: 20000,      // chars/4 ≤ ~5000 tok o200k ≈ <8k en Groq
+  },
+}
+const EVAL_QUEUE_MAX = 3           // anti-saturación: a lo más 3 pendientes
+const EVAL_SYSTEM_PROMPT = 'Eres un evaluador técnico senior. Evalúas entrevistas con preguntas abiertas.\n' +
+  'Recibirás: por cada pregunta, la guía (respuesta esperada senior, red flags, buenas señales),\n' +
+  'la respuesta literal del candidato, el tiempo que estuvo en esa pregunta y señales de comportamiento.\n\n' +
+  'Reglas:\n' +
+  '- Evalúa contra la guía, no contra "suena bien". Una respuesta honesta ("no lo he usado") vale más que humo genérico.\n' +
+  '- Respuesta vacía o de menos de ~10 palabras → veredicto "sin respuesta"; no penalices el estilo por eso.\n' +
+  '- sospechaApoyo: cruza señales (pegados, foco de ventana perdido, cambios de pestaña) con el estilo\n' +
+  '  (texto muy pulido en tiempo muy corto, vocabulario genérico sin ejemplos propios). Sé conservador:\n' +
+  '  sospechar no es probar — reporta el nivel y la evidencia.\n' +
+  '- resumenCorto: 2-3 frases estilo «Sobre X: lo veo como …», máx 450 caracteres, para mandar por chat.\n' +
+  '- reporteReclutador: markdown con secciones **Fortalezas**, **Puntos por reforzar**, **Conclusión**\n' +
+  '  (nivel + recomendación), en español, directo, sin relleno.\n' +
+  '- porPregunta: un item POR CADA pregunta numerada del documento (no omitas ninguna).\n\n' +
+  'Devuelve SOLO un JSON con esta forma exacta:\n' +
+  '{\n' +
+  '  "nivel": "junior" | "mid" | "semi-senior" | "senior" | "no-evaluable",\n' +
+  '  "recomendacion": "avanzar" | "avanzar con dudas" | "no avanzar",\n' +
+  '  "resumenCorto": "string",\n' +
+  '  "reporteReclutador": "string (markdown)",\n' +
+  '  "sospechaApoyo": "ninguna" | "leve" | "alta",\n' +
+  '  "evidenciaSospecha": "string — por qué, citando señales concretas",\n' +
+  '  "porPregunta": [ { "n": 1, "veredicto": "correcta" | "parcial" | "incorrecta" | "sin respuesta",\n' +
+  '                     "nota": "string", "senior": true } ]\n' +
+  '}'
 
 /* ═════════ Configuración inicial (ejecutar a mano) ═════════ */
 
@@ -58,6 +103,7 @@ function setup() {
   }
   getOrCreate_(root, 'quizzes')
   getOrCreate_(root, 'intentos')
+  getOrCreate_(root, 'eval_queue')
   if (!p.getProperty('PEPPER')) p.setProperty('PEPPER', Utilities.getUuid() + Utilities.getUuid())
 
   if (!p.getProperty('SHEET_ID')) {
@@ -109,6 +155,9 @@ const SESSION_ = {
   listAttempts: function (b, u) { return { attempts: listAttempts_(b, u) } },
   exportAttempts: function (b, u) { return exportAttempts_(b, u) },
   getAttemptDetail: function (b, u) { return getAttemptDetail_(b, u) },
+  evaluateAttempt: function (b, u) { return evaluateAttempt_(b, u) },
+  evalStatus: function (b, u) { return evalStatus_(b, u) },
+  evalModels: function () { return { models: evalModelList_() } },
   createInvite: function (b) { return createInvite_(b) },
 }
 
@@ -747,6 +796,7 @@ function attemptObj_(r) {
     code: r[0], startedAt: iso_(r[1]), submittedAt: iso_(r[2]), name: r[3], quizId: r[4], quizTitle: r[5],
     score: r[6], maxScore: r[7], passingScore: r[8], passed: r[9] === 'SI',
     correctCount: r[10], incorrectCount: r[11], unansweredCount: r[12], reason: r[13], minutes: r[14],
+    aiVerdict: r[15] || '',
   }
 }
 
@@ -775,6 +825,235 @@ function getAttemptDetail_(b, user) {
   const doc = loadAttempt_(b.code)
   if (!canSee_(user, doc.quizId)) throw new Error('Sin acceso a este quiz')
   return { attempt: doc }
+}
+
+/* ═════════ Evaluación IA (cola + trigger por minuto) ═════════ */
+
+function evalQueueSub_() { return sub_('eval_queue') }
+
+/** Lista la cola ordenada por antigüedad (nombre de archivo = ts + código). */
+function evalQueueList_() {
+  const it = evalQueueSub_().getFiles()
+  const items = []
+  while (it.hasNext()) {
+    const f = it.next()
+    const item = readJson_(evalQueueSub_(), f.getName())
+    if (item && item.code && item.modelId) items.push(item)
+  }
+  return items.sort(function (a, b) { return String(a.queuedAt).localeCompare(String(b.queuedAt)) })
+}
+
+function evalModelList_() {
+  return Object.keys(EVAL_MODELS).map(function (id) {
+    const m = EVAL_MODELS[id]
+    return { id: id, label: m.label, configured: !!props_().getProperty(m.keyProp) }
+  })
+}
+
+/** Encola la evaluación — NO llama al modelo. El admin recibe la posición. */
+function evaluateAttempt_(b, user) {
+  const code = String(b.code || '').trim().toUpperCase()
+  const modelId = String(b.modelId || '')
+  const m = EVAL_MODELS[modelId]
+  if (!m) throw new Error('Modelo no disponible')
+  if (!props_().getProperty(m.keyProp)) throw new Error('Falta ' + m.keyProp + ' en Propiedades del script')
+  const doc = loadAttempt_(code)
+  if (!canSee_(user, doc.quizId)) throw new Error('Sin acceso a este quiz')
+  if (doc.status !== 'submitted') throw new Error('La entrevista aún no fue entregada')
+  if (doc.mode !== 'interview') throw new Error('Solo las entrevistas abiertas se evalúan con IA')
+  doc.evaluations = doc.evaluations || {}
+  const cur = doc.evaluations[modelId]
+  if (cur && cur.status === 'pending') return { queued: true, position: queuePos_(code, modelId) }
+  if (cur && cur.status === 'ok' && !b.retry) return { queued: false, evaluation: cur }
+
+  const queue = evalQueueList_()
+  if (queue.length >= EVAL_QUEUE_MAX) throw new Error('Cola de evaluación llena (' + EVAL_QUEUE_MAX + '). Espera a que termine una (~1 min c/u).')
+  const item = { code: code, modelId: modelId, queuedAt: new Date().toISOString() }
+  writeJson_(evalQueueSub_(), code + '_' + modelId.replace(/[^A-Za-z0-9]/g, '_') + '.json', item)
+  doc.evaluations[modelId] = { status: 'pending', model: modelId, queuedAt: item.queuedAt }
+  writeJson_(sub_('intentos'), doc.code + '.json', doc)
+  return { queued: true, position: queuePos_(code, modelId) }
+}
+
+function queuePos_(code, modelId) {
+  const q = evalQueueList_()
+  for (let i = 0; i < q.length; i++) if (q[i].code === code && q[i].modelId === modelId) return i + 1
+  return 0
+}
+
+/** Estado para el front: evaluaciones del intento + posición en cola. */
+function evalStatus_(b, user) {
+  const doc = loadAttempt_(b.code)
+  if (!canSee_(user, doc.quizId)) throw new Error('Sin acceso a este quiz')
+  const pending = (doc.evaluations ? Object.keys(doc.evaluations) : [])
+    .filter(function (k) { return doc.evaluations[k].status === 'pending' })
+    .map(function (k) { return { modelId: k, position: queuePos_(doc.code, k) } })
+  return { evaluations: doc.evaluations || {}, pending: pending, queueSize: evalQueueList_().length }
+}
+
+/** Trigger time-driven (cada minuto): procesa SOLO el ítem más viejo,
+ *  respetando el cooldown del provider desde su última llamada real. */
+function processEvalQueue() {
+  const queue = evalQueueList_()
+  if (!queue.length) return
+  const item = queue[0]
+  const m = EVAL_MODELS[item.modelId]
+  if (!m) { deleteQueueItem_(item); return }
+  const lastKey = 'EVAL_LAST_' + m.provider
+  const last = Number(props_().getProperty(lastKey) || 0)
+  if (Date.now() - last < m.cooldownS * 1000) return   // aún en cooldown → próximo tick
+
+  const doc = loadAttempt_(item.code)
+  try {
+    const ev = runEvaluation_(doc, item.modelId)
+    doc.evaluations = doc.evaluations || {}
+    doc.evaluations[item.modelId] = ev
+    writeJson_(sub_('intentos'), doc.code + '.json', doc)
+    appendEvalSheet_(doc, ev)
+    updateIntentoVerdict_(doc.code, ev)
+  } catch (err) {
+    doc.evaluations = doc.evaluations || {}
+    doc.evaluations[item.modelId] = { status: 'error', model: item.modelId, error: msg_(err), evaluatedAt: new Date().toISOString() }
+    writeJson_(sub_('intentos'), doc.code + '.json', doc)
+  } finally {
+    props_().setProperty(lastKey, String(Date.now()))
+    deleteQueueItem_(item)
+  }
+}
+
+function deleteQueueItem_(item) {
+  const name = item.code + '_' + item.modelId.replace(/[^A-Za-z0-9]/g, '_') + '.json'
+  const it = evalQueueSub_().getFilesByName(name)
+  while (it.hasNext()) it.next().setTrashed(true)
+}
+
+/** Instalar UNA vez desde el editor: crea el trigger de 1 minuto. */
+function installEvalTrigger() {
+  const triggers = ScriptApp.getProjectTriggers()
+  const exists = triggers.some(function (t) { return t.getHandlerFunction() === 'processEvalQueue' })
+  if (!exists) ScriptApp.newTrigger('processEvalQueue').timeBased().everyMinutes(1).create()
+  getOrCreate_(root_(), 'eval_queue')
+  return 'Trigger processEvalQueue instalado'
+}
+
+/* ── Prompt: replica el markdown de «Copiar para evaluar» (sin la sección
+ *    de instrucciones — el system prompt ya las da) ── */
+
+function buildEvalPrompt_(doc) {
+  const L = ['# Evaluación de entrevista técnica', '',
+    '**Candidato:** ' + doc.name,
+    '**Quiz:** ' + doc.quizTitle,
+    '**Respondidas:** ' + (doc.result && doc.result.answeredCount != null ? doc.result.answeredCount : '—') + ' de ' + doc.snapshot.length, '']
+
+  const sigs = doc.signals || []
+  const qt = doc.qTimes || {}
+  if (sigs.length || Object.keys(qt).length) {
+    const cnt = function (k) { return sigs.filter(function (s) { return s.k === k }).length }
+    const sum = function (k) { return sigs.filter(function (s) { return s.k === k }).reduce(function (a, s) { return a + (Number(s.v) || 0) }, 0) }
+    L.push('## Señales de comportamiento (anti-trampas)', '',
+      '- Cambios de pestaña / minimizó el navegador: **' + cnt('tabAway') + '**',
+      '- La ventana perdió foco (¿abrió otra app/navegador?): **' + cnt('winAway') + '**',
+      '- Tiempo total fuera de la entrevista: **~' + sum('back') + ' s**',
+      '- Texto pegado desde el portapapeles: **' + cnt('paste') + '** veces (~' + sum('paste') + ' caracteres)',
+      '- Copió texto (¿mandó la pregunta a una IA?): **' + cnt('copy') + '**',
+      '- El puntero salió de la ventana: **' + cnt('mouseOut') + '** (señal débil)', '')
+  } else {
+    L.push('## Señales de comportamiento', '', 'Sin telemetría registrada.', '')
+  }
+
+  L.push('## Respuestas del candidato')
+  doc.snapshot.forEach(function (q, i) {
+    if (q.type !== 'open') return
+    const n = i + 1
+    const ans = typeof doc.answers[q.id] === 'string' ? doc.answers[q.id].trim() : ''
+    const ms = Number(qt[String(n)] || qt[n] || 0)
+    L.push('', '### ' + n + '. ' + (q.concept || q.prompt), '')
+    if (ms) L.push('**Tiempo en la pregunta:** ~' + Math.round(ms / 1000) + ' s')
+    L.push('**Pregunta:** ' + q.prompt)
+    if (q.expectedAnswer) L.push('**Esperado (senior):** ' + q.expectedAnswer)
+    if (q.redFlags && q.redFlags.length) { L.push('**🚩 Red flags:**'); q.redFlags.forEach(function (f) { L.push('- ' + f) }) }
+    if (q.goodSigns && q.goodSigns.length) { L.push('**✅ Buenas señales:**'); q.goodSigns.forEach(function (f) { L.push('- ' + f) }) }
+    L.push('', '**Respuesta del candidato:**', '', ans || '_(sin responder)_', '', '---')
+  })
+  return L.join('\n')
+}
+
+/** Pasada profunda (solo modelos con deep:true): quita líneas redundantes y
+ *  trunca guías largas. NUNCA toca las respuestas del candidato. */
+function compactEvalPrompt_(md) {
+  return md
+    .replace(/\*\*Pregunta:\*\*[^\n]*\n/g, '')
+    .replace(/\*\*Esperado \(senior\):\*\* ([\s\S]*?)(?=\n\*\*|\n\n|$)/g,
+      function (m, t) { return t.length > 700 ? '**Esperado (senior):** ' + t.slice(0, 700) + '…' : m })
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+function runEvaluation_(doc, modelId) {
+  const m = EVAL_MODELS[modelId]
+  let prompt = buildEvalPrompt_(doc)
+  if (m.deep && prompt.length > m.promptBudgetChars) prompt = compactEvalPrompt_(prompt)
+  if (prompt.length > m.promptBudgetChars * 1.4) throw new Error('prompt-too-large: el insumo excede el presupuesto del modelo')
+
+  const res = UrlFetchApp.fetch(m.url, {
+    method: 'post', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + props_().getProperty(m.keyProp) },
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      model: m.model,
+      messages: [
+        { role: 'system', content: EVAL_SYSTEM_PROMPT },
+        { role: 'user', content: prompt },
+      ],
+      response_format: { type: 'json_object' },
+      temperature: 0.2,
+      max_completion_tokens: m.maxCompletionTokens,
+    }),
+  })
+  const status = res.getResponseCode()
+  if (status !== 200) throw new Error(m.provider + ' HTTP ' + status + ': ' + res.getContentText().slice(0, 300))
+
+  let ev
+  try { ev = JSON.parse(JSON.parse(res.getContentText()).choices[0].message.content) }
+  catch (_) { throw new Error('JSON inválido del modelo') }
+
+  // Validación de completitud: un veredicto por cada pregunta abierta
+  const openQs = doc.snapshot.map(function (q, i) { return q.type === 'open' ? i + 1 : -1 }).filter(function (n) { return n > 0 })
+  const got = {}
+  ;(ev.porPregunta || []).forEach(function (p) { got[Number(p.n)] = p })
+  ev.porPregunta = openQs.map(function (n) {
+    return got[n] || { n: n, veredicto: 'sin respuesta', nota: 'Sin veredicto del modelo.', senior: false }
+  })
+  for (const k of ['nivel', 'recomendacion', 'resumenCorto', 'reporteReclutador', 'sospechaApoyo'])
+    if (!(k in ev)) throw new Error('Respuesta del modelo incompleta (falta ' + k + ')')
+
+  ev.status = 'ok'
+  ev.model = modelId
+  ev.evaluatedAt = new Date().toISOString()
+  return ev
+}
+
+function appendEvalSheet_(doc, ev) {
+  sheet_('Evaluaciones', EVAL_HEADERS).appendRow([
+    doc.code, doc.name, doc.quizId, ev.model, ev.nivel, ev.recomendacion,
+    String(ev.resumenCorto).slice(0, 500), ev.sospechaApoyo, ev.evaluatedAt,
+  ].map(safeCell_))
+}
+
+/** Marca el veredicto en la fila del intento (columna «Veredicto IA»). */
+function updateIntentoVerdict_(code, ev) {
+  const sh = sheet_('Intentos', ATTEMPT_HEADERS)
+  if (String(sh.getRange(1, ATTEMPT_HEADERS.length).getValue()) !== 'Veredicto IA')
+    sh.getRange(1, ATTEMPT_HEADERS.length).setValue('Veredicto IA').setFontWeight('bold')
+  const last = sh.getLastRow()
+  if (last < 2) return
+  const codes = sh.getRange(2, 1, last - 1, 1).getValues()
+  for (let i = 0; i < codes.length; i++) {
+    if (String(codes[i][0]) === code) {
+      sh.getRange(i + 2, ATTEMPT_HEADERS.length).setValue(ev.nivel + ' · ' + ev.recomendacion)
+      return
+    }
+  }
 }
 
 /* ═════════ Utilidades ═════════ */

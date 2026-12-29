@@ -66,6 +66,7 @@
                   <span v-else class="badge" :class="a.passed ? 'ok' : 'ko'">
                     {{ a.passed ? 'Aprobado' : 'No aprobó' }}
                   </span>
+                  <div v-if="a.aiVerdict" class="badge" style="margin-top:4px;font-size:11px">IA: {{ a.aiVerdict }}</div>
                 </td>
                 <td class="mu">{{ a.correctCount }}/{{ a.incorrectCount }}/{{ a.unansweredCount }}</td>
                 <td class="mu">{{ fmtDate(a.submittedAt) }}<div style="font-size:12px">{{ a.reason === 'time_expired' ? 'Por tiempo' : 'Manual' }} · {{ a.minutes }} min</div></td>
@@ -103,10 +104,54 @@
         Inicio: {{ fmtDate(detail.startedAt) }} · Entrega: {{ detail.submittedAt ? fmtDate(detail.submittedAt) : 'sin entregar' }}
       </p>
 
+      <!-- Evaluación IA -->
+      <div v-if="hasOpenQuestions" style="margin-top:10px;border:1px solid var(--bd);border-radius:10px;padding:10px 12px">
+        <div class="row" style="justify-content:flex-start;gap:8px">
+          <div style="position:relative">
+            <button class="btn sm" :disabled="evalBusy || !evalModels.some(m => m.configured)" @click="evalMenu = !evalMenu">
+              {{ evalBusy ? 'Encolando…' : 'Probar Evaluación ▾' }}
+            </button>
+            <div v-if="evalMenu" style="position:absolute;top:110%;left:0;z-index:5;background:var(--card);border:1px solid var(--bd);border-radius:8px;min-width:230px;box-shadow:0 6px 20px #0006">
+              <button
+                v-for="m in evalModels" :key="m.id"
+                class="btn sec sm" style="display:block;width:100%;text-align:left;border:none;border-radius:0"
+                :disabled="!m.configured"
+                @click="tryEvaluate(m.id)"
+              >
+                {{ hasEval(m.id) ? '↻ ' : '' }}{{ m.label }}{{ m.configured ? (hasEval(m.id) ? ' (re-evaluar)' : '') : ' — falta API key' }}
+              </button>
+            </div>
+          </div>
+          <span v-if="evalPendingLabel()" class="badge dr" style="font-size:12px">{{ evalPendingLabel() }}</span>
+          <span class="mu" style="font-size:12px">Evaluación IA (referencial)</span>
+        </div>
+
+        <!-- Paneles por modelo -->
+        <div v-for="e in evalList" :key="e.model" style="margin-top:10px;border-top:1px solid var(--bd);padding-top:8px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="badge" :class="NIVEL_CLS[e.ev.nivel ?? ''] ?? ''">{{ e.ev.nivel ?? '—' }}</span>
+            <span class="badge" :class="e.ev.recomendacion === 'avanzar' ? 'ok' : e.ev.recomendacion === 'avanzar con dudas' ? 'dr' : 'ko'">{{ e.ev.recomendacion ?? '—' }}</span>
+            <span v-if="e.ev.sospechaApoyo && e.ev.sospechaApoyo !== 'ninguna'" class="badge ko">⚠ sospecha: {{ e.ev.sospechaApoyo }}</span>
+            <span class="mu" style="font-size:12px">según {{ evalModelLabel(e.model) }}<template v-if="e.ev.evaluatedAt"> · {{ fmtDate(e.ev.evaluatedAt) }}</template></span>
+          </div>
+          <template v-if="e.ev.status === 'ok'">
+            <p style="font-size:13px;margin:6px 0 0">{{ e.ev.resumenCorto }} <button class="btn sec sm" style="padding:0 8px" @click="copyText(e.ev.resumenCorto ?? '')">Copiar</button></p>
+            <details style="margin-top:6px">
+              <summary class="mu" style="font-size:13px;cursor:pointer">Reporte para el reclutador</summary>
+              <pre style="white-space:pre-wrap;font-size:13px;background:var(--bg);border-radius:8px;padding:8px 12px;margin-top:6px">{{ e.ev.reporteReclutador }}</pre>
+            </details>
+            <p v-if="e.ev.evidenciaSospecha" class="mu" style="font-size:12px;margin-top:4px">Evidencia: {{ e.ev.evidenciaSospecha }}</p>
+          </template>
+          <p v-else-if="e.ev.status === 'error'" class="err" style="font-size:12px;margin-top:4px">Error: {{ e.ev.error }}</p>
+        </div>
+      </div>
+
       <div style="margin-top:12px">
         <div v-for="(q, i) in detail.snapshot" :key="q.id" style="padding:10px 0;border-bottom:1px solid var(--bd)">
           <b style="font-size:14px">{{ i + 1 }}. {{ q.prompt }}</b>
+          <span v-if="verdictOf(i + 1)" class="badge" :class="VERDICT[verdictOf(i + 1)!.veredicto]?.cls" style="margin-left:8px;font-size:11px">{{ VERDICT[verdictOf(i + 1)!.veredicto]?.label }}</span>
           <p v-if="q.concept" class="mu" style="font-size:12px;margin-top:2px">{{ q.concept }}</p>
+          <p v-if="verdictOf(i + 1)?.nota" class="mu" style="font-size:12px;margin-top:2px">IA: {{ verdictOf(i + 1)!.nota }}</p>
 
           <!-- Pregunta abierta: respuesta de texto del candidato -->
           <template v-if="q.type === 'open'">
@@ -181,7 +226,8 @@ import { useRouter } from 'vue-router'
 import { useAppStore, BACKEND } from '../store'
 import {
   apiListAttempts, apiExportAttempts, apiAttemptDetail,
-  type AttemptRow, type AttemptDoc,
+  apiEvalModels, apiEvaluateAttempt, apiEvalStatus,
+  type AttemptRow, type AttemptDoc, type EvalModelInfo, type EvalPerQuestion,
 } from '../lib/api'
 import * as XLSX from 'xlsx'
 
@@ -231,6 +277,9 @@ function fmtDate(v: string | number | null | undefined) {
 async function openDetail(code: string) {
   detailLoading.value = code
   try {
+    evalMenu.value = false
+    void loadEvalModels()
+    void refreshEvalStatus()
     detail.value = await apiAttemptDetail(code)
   } catch (e) {
     showToast(e instanceof Error ? e.message : 'No se pudo abrir el intento')
@@ -269,13 +318,36 @@ async function exportQuiz() {
 }
 
 function attemptSheet(doc: AttemptDoc) {
-  const rows = [['N°', 'Enunciado', 'Respuesta del postulante', 'Opción correcta', 'Resultado']]
+  const hasVerdicts = Object.values(doc.evaluations ?? {}).some(e => e.status === 'ok' && e.porPregunta?.length)
+  const rows = [['N°', 'Enunciado', 'Respuesta del postulante', 'Opción correcta', 'Resultado', ...(hasVerdicts ? ['Veredicto IA', 'Nota IA'] : [])]]
+  const firstOk = Object.values(doc.evaluations ?? {}).find(e => e.status === 'ok')
   doc.snapshot.forEach((q, i) => {
     const sel = doc.answers[q.id]
-    const selLabel = sel ? q.options.find(o => o.id === sel)?.label ?? sel : '(sin respuesta)'
+    const selLabel = sel ? q.options.find(o => o.id === sel)?.label ?? sel : (q.type === 'open' ? (doc.answers[q.id] || '(sin respuesta)') : '(sin respuesta)')
     const okLabel = q.options.find(o => o.isCorrect)?.label ?? ''
-    rows.push([String(i + 1), q.prompt, selLabel, okLabel, !sel ? 'sin responder' : q.options.find(o => o.id === sel)?.isCorrect ? 'correcta' : 'incorrecta'])
+    const res = q.type === 'open' ? (sel && String(sel).trim() ? 'abierta' : 'sin responder') : (!sel ? 'sin responder' : q.options.find(o => o.id === sel)?.isCorrect ? 'correcta' : 'incorrecta')
+    const vp = firstOk?.porPregunta?.find(p => p.n === i + 1)
+    rows.push([String(i + 1), q.prompt, selLabel, okLabel, res, ...(hasVerdicts ? [vp?.veredicto ?? '', vp?.nota ?? ''] : [])])
   })
+  return rows
+}
+
+/** Hoja «Evaluación»: un bloque por modelo con el dictamen completo. */
+function evalSheet(doc: AttemptDoc) {
+  const rows: (string | number)[][] = []
+  for (const [model, ev] of Object.entries(doc.evaluations ?? {})) {
+    if (rows.length) rows.push([])
+    rows.push(['Modelo', model], ['Estado', ev.status], ['Evaluado', ev.evaluatedAt ? fmtDate(ev.evaluatedAt) : ''])
+    if (ev.status === 'error') { rows.push(['Error', ev.error ?? '']); continue }
+    rows.push(
+      ['Nivel', ev.nivel ?? ''], ['Recomendación', ev.recomendacion ?? ''],
+      ['Sospecha de apoyo', ev.sospechaApoyo ?? ''], ['Evidencia', ev.evidenciaSospecha ?? ''],
+      [], ['Resumen corto'], [ev.resumenCorto ?? ''],
+      [], ['Reporte para el reclutador'], [ev.reporteReclutador ?? ''],
+      [], ['N°', 'Veredicto', 'Nota', '¿Senior?'],
+      ...(ev.porPregunta ?? []).map(p => [p.n, p.veredicto, p.nota, p.senior ? 'sí' : 'no']),
+    )
+  }
   return rows
 }
 
@@ -317,6 +389,10 @@ function exportDetail() {
   ]), 'Intento')
   if ((doc.signals?.length ?? 0) || Object.keys(doc.qTimes ?? {}).length) {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(signalsSheet(doc)), 'Señales')
+  }
+  const evs = evalSheet(doc)
+  if (evs.length) {
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(evs), 'Evaluación')
   }
   XLSX.writeFile(wb, `intento_${doc.code}.xlsx`)
 }
@@ -439,6 +515,93 @@ async function copyForEval() {
   copied.value = true
   setTimeout(() => { copied.value = false }, 2500)
 }
+
+/* ── Evaluación IA ── */
+const evalModels = ref<EvalModelInfo[]>([])
+const evalMenu = ref(false)
+const evalBusy = ref(false)
+const evalPending = ref<{ modelId: string; position: number }[]>([])
+let evalPoll: ReturnType<typeof setInterval> | null = null
+
+/** Evaluaciones del intento abierto, ordenadas (ok primero, luego pending/error). */
+const evalList = computed(() => {
+  const evs = detail.value?.evaluations ?? {}
+  return Object.entries(evs)
+    .map(([model, ev]) => ({ model, ev }))
+    .sort((a, b) => (a.ev.status === 'ok' ? 0 : 1) - (b.ev.status === 'ok' ? 0 : 1))
+})
+
+function evalModelLabel(id: string) {
+  return evalModels.value.find(m => m.id === id)?.label ?? id.replace('groq/', 'groq · ')
+}
+
+async function copyText(t: string) {
+  try { await navigator.clipboard.writeText(t); copied.value = true; setTimeout(() => { copied.value = false }, 2500) } catch { /* sin clipboard */ }
+}
+
+async function loadEvalModels() {
+  try { evalModels.value = await apiEvalModels() } catch { evalModels.value = [] }
+}
+
+async function tryEvaluate(modelId: string) {
+  if (!detail.value || evalBusy.value) return
+  evalMenu.value = false
+  evalBusy.value = true
+  try {
+    const r = await apiEvaluateAttempt(detail.value.code, modelId, hasEval(modelId))
+    if (r.queued) {
+      showToast(`Evaluación encolada (pos. ${r.position ?? '—'}, ~${r.position ?? 1} min)`)
+      startEvalPoll()
+    } else if (r.evaluation && detail.value) {
+      detail.value.evaluations = { ...(detail.value.evaluations ?? {}), [modelId]: r.evaluation }
+    }
+    await refreshEvalStatus()
+  } catch (e) {
+    showToast(e instanceof Error ? e.message : 'No se pudo encolar la evaluación')
+  } finally {
+    evalBusy.value = false
+  }
+}
+
+function hasEval(modelId: string) {
+  const ev = detail.value?.evaluations?.[modelId]
+  return ev?.status === 'ok' || ev?.status === 'error'
+}
+
+async function refreshEvalStatus() {
+  if (!detail.value) return
+  try {
+    const st = await apiEvalStatus(detail.value.code)
+    evalPending.value = st.pending
+    detail.value.evaluations = st.evaluations
+    if (!st.pending.length && evalPoll) { clearInterval(evalPoll); evalPoll = null }
+    if (st.pending.length) startEvalPoll()
+  } catch { /* polling best-effort */ }
+}
+
+function startEvalPoll() {
+  if (evalPoll) return
+  evalPoll = setInterval(() => void refreshEvalStatus(), 15000)
+  setTimeout(() => { if (evalPoll) { clearInterval(evalPoll); evalPoll = null } }, 5 * 60000)
+}
+
+function evalPendingLabel() {
+  if (!evalPending.value.length) return ''
+  const p = evalPending.value[0]
+  return `En cola · pos. ${p.position} (~${p.position} min) — ${evalModelLabel(p.modelId)}`
+}
+
+const VERDICT: Record<string, { cls: string; label: string }> = {
+  correcta: { cls: 'ok', label: '✓ correcta' },
+  parcial: { cls: 'dr', label: '~ parcial' },
+  incorrecta: { cls: 'ko', label: '✗ incorrecta' },
+  'sin respuesta': { cls: '', label: '· sin respuesta' },
+}
+function verdictOf(qnum: number): EvalPerQuestion | null {
+  const ev = evalList.value.find(x => x.ev.status === 'ok')?.ev
+  return ev?.porPregunta?.find(p => p.n === qnum) ?? null
+}
+const NIVEL_CLS: Record<string, string> = { senior: 'ok', 'semi-senior': 'ok', mid: 'dr', junior: 'ko', 'no-evaluable': 'ko' }
 
 async function doLogout() {
   await store.logout()
