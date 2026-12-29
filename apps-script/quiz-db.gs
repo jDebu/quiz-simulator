@@ -451,7 +451,7 @@ function cleanQuiz_(q) {
           seenO[oid] = 1
           const label = str_(o && o.label, 500)
           if (!label) throw new Error(n + 'opción vacía en sub-ítem ' + (j + 1))
-          return { id: oid, label: label, isCorrect: !!(o && o.isCorrect) }
+          return { id: oid, label: label, isCorrect: !!(o && o.isCorrect), why: str_(o && o.why, 1000) }
         })
         if (iopts.length < 2 || iopts.length > CFG.MAX_OPTIONS) throw new Error(n + 'sub-ítem ' + (j + 1) + ' debe tener de 2 a ' + CFG.MAX_OPTIONS + ' opciones')
         if (iopts.filter(function (o) { return o.isCorrect }).length !== 1) throw new Error(n + 'sub-ítem ' + (j + 1) + ' debe tener 1 opción correcta')
@@ -470,11 +470,11 @@ function cleanQuiz_(q) {
       seenO[oid] = 1
       const label = str_(o && o.label, 500)
       if (!label) throw new Error(n + 'opción vacía')
-      return { id: oid, label: label, isCorrect: !!(o && o.isCorrect) }
+      return { id: oid, label: label, isCorrect: !!(o && o.isCorrect), why: str_(o && o.why, 1000) }
     })
     const nCorrect = options.filter(function (o) { return o.isCorrect }).length
     if (qtype === 'multi') {
-      // Multi-selección: ≥2 correctas; cada acierto suma 1 punto, cada error resta 1 (mín. 0)
+      // Multi-selección: ≥2 correctas; punto solo si marca todas las correctas y ninguna incorrecta
       if (nCorrect < 2) throw new Error(n + 'multi-selección necesita al menos 2 opciones correctas')
       out.questions.push({ id: qid, type: 'multi', prompt: prompt, explanation: str_(x.explanation, 2000), isPinned: pinned, fixedPosition: fp, options: options, code: str_(x.code, 6000), image: str_(x.image, 500) })
       return
@@ -482,12 +482,8 @@ function cleanQuiz_(q) {
     if (nCorrect !== 1) throw new Error(n + 'debe tener exactamente 1 opción correcta')
     out.questions.push({ id: qid, prompt: prompt, explanation: str_(x.explanation, 2000), isPinned: pinned, fixedPosition: fp, options: options, code: str_(x.code, 6000), image: str_(x.image, 500) })
   })
-  if (mode === 'exam' && out.questions.length >= out.questionsPerExam) {
-    // Máximo posible: las unidades de las preguntas con más unidades que quepan en el examen
-    const topUnits = out.questions.map(unitsOf_).sort(function (a, b) { return b - a }).slice(0, out.questionsPerExam)
-    const maxPossible = topUnits.reduce(function (s, u) { return s + u }, 0) * out.pointsPerQuestion
-    if (out.passingScore > maxPossible) throw new Error('El mínimo supera el puntaje máximo')
-  }
+  if (mode === 'exam' && out.passingScore > out.questionsPerExam * out.pointsPerQuestion)
+    throw new Error('El mínimo supera el puntaje máximo')
   return out
 }
 
@@ -544,13 +540,6 @@ function shuffle_(arr) {
     const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t
   }
   return a
-}
-
-/** Unidades calificables de una pregunta: group = sub-ítems, multi = nº de correctas, resto = 1. */
-function unitsOf_(q) {
-  if (q.type === 'group') return (q.items || []).length
-  if (q.type === 'multi') return q.options.filter(function (o) { return o.isCorrect }).length
-  return 1
 }
 
 /** Mismo algoritmo que drawQuestions() del cliente: posiciones fijas → fijas aleatorias → resto. */
@@ -676,7 +665,7 @@ function startExam_(b) {
     mode: quiz.mode || 'exam', timePerQuestionSeconds: quiz.timePerQuestionSeconds || null, noBack: !!quiz.noBack,
     startedAt: new Date(now).toISOString(), expiresAt: new Date(now + totalMs).toISOString(),
     timeLimitMinutes: quiz.timeLimitMinutes, pointsPerQuestion: quiz.pointsPerQuestion, passingScore: quiz.passingScore,
-    maxScore: drawn.reduce(function (s, q) { return s + unitsOf_(q) }, 0) * quiz.pointsPerQuestion,
+    maxScore: drawn.length * quiz.pointsPerQuestion,
     snapshot: drawn, answers: {}, signals: [], qTimes: {}, submittedAt: null, result: null,
   }
   writeJson_(sub_('intentos'), doc.code + '.json', doc)
@@ -827,32 +816,40 @@ function finalize_(code, rawAnswers, reason, rawSignals, rawQTimes) {
         return
       }
       if (q.type === 'group') {
-        // Cada sub-ítem es una unidad calificable (1 punto c/u)
+        // Todo-o-nada: 1 punto solo si TODOS los sub-ítems están respondidos y correctos
         const picks = {}
         String(doc.answers[q.id] || '').split(',').forEach(function (pair) {
           const kv = pair.split(':')
           if (kv.length === 2) picks[kv[0]] = kv[1]
         })
+        let answeredAny = false, allRight = (q.items || []).length > 0
         ;(q.items || []).forEach(function (it, j) {
           const chosen = it.options.filter(function (o) { return o.id === picks[it.id] })[0]
           const right = it.options.filter(function (o) { return o.isCorrect })[0]
           let res = 'sin responder'
-          if (chosen) { if (chosen.isCorrect) { correct++; res = 'correcta' } else { incorrect++; res = 'incorrecta' } } else unanswered++
+          if (chosen) {
+            answeredAny = true
+            if (chosen.isCorrect) res = 'correcta'; else { res = 'incorrecta'; allRight = false }
+          } else allRight = false
           detail.push([doc.code, doc.name, doc.quizId, (i + 1) + '.' + (j + 1), it.id, it.text, chosen ? chosen.label : '', right.label, res])
         })
+        if (!answeredAny) unanswered++
+        else if (allRight) correct++
+        else incorrect++
         return
       }
       if (q.type === 'multi') {
-        // Unidad = cada opción correcta: +1 por acierto, −1 por error (piso 0)
+        // Todo-o-nada: 1 punto solo si marca TODAS las correctas y NINGUNA incorrecta
         const picked = String(doc.answers[q.id] || '').split(',').filter(Boolean)
         const rights = q.options.filter(function (o) { return o.isCorrect })
         const hits = rights.filter(function (o) { return picked.indexOf(o.id) >= 0 }).length
         const wrongPicks = q.options.filter(function (o) { return !o.isCorrect && picked.indexOf(o.id) >= 0 }).length
-        const earn = Math.max(0, hits - wrongPicks)
-        if (!picked.length) unanswered += rights.length
-        else { correct += earn; incorrect += rights.length - earn }
+        const perfect = hits === rights.length && wrongPicks === 0
+        if (!picked.length) unanswered++
+        else if (perfect) correct++
+        else incorrect++
         const selLabels = q.options.filter(function (o) { return picked.indexOf(o.id) >= 0 }).map(function (o) { return o.label }).join(' + ')
-        const res = !picked.length ? 'sin responder' : earn === rights.length ? 'correcta' : earn === 0 ? 'incorrecta' : 'parcial (' + earn + '/' + rights.length + ')'
+        const res = !picked.length ? 'sin responder' : perfect ? 'correcta' : 'incorrecta (' + hits + '/' + rights.length + ' bien)'
         detail.push([doc.code, doc.name, doc.quizId, i + 1, q.id, q.prompt, selLabels, rights.map(function (o) { return o.label }).join(' + '), res])
         return
       }

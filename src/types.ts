@@ -2,6 +2,8 @@ export interface Option {
   id: string
   label: string
   isCorrect: boolean
+  /** Justificación corta (por qué es o no correcta) — solo visible en el detalle admin */
+  why?: string
 }
 
 export type QuestionType = 'mcq' | 'open' | 'multi' | 'group'

@@ -207,40 +207,55 @@
                 </span>
               </div>
               <div v-if="!groupPick(detail.answers[q.id], it.id)" class="mu" style="font-size:12px;margin-top:4px">Sin respuesta</div>
+              <div v-if="it.options.some(o => o.why)" class="mu" style="font-size:12px;margin-top:6px;line-height:1.5">
+                <div v-for="o in it.options.filter(o => o.why)" :key="'w' + o.id"><b>{{ o.label }}:</b> {{ o.why }}</div>
+              </div>
             </div>
           </template>
 
           <!-- Multi-selección: todas las marcadas vs todas las correctas -->
-          <div v-else-if="q.type === 'multi'" style="margin-top:6px;display:grid;gap:4px">
+          <div v-else-if="q.type === 'multi'" class="opts-grid" style="margin-top:6px">
             <div
               v-for="o in q.options" :key="o.id"
-              style="font-size:13px;padding:4px 10px;border-radius:8px"
+              class="opt-card"
               :style="multiPicked(detail.answers[q.id], o.id)
-                ? (o.isCorrect ? 'background:var(--okb);color:var(--ok)' : 'background:var(--kob);color:var(--ko)')
-                : (o.isCorrect ? 'background:var(--okb);color:var(--ok);opacity:.7' : '')"
+                ? (o.isCorrect ? 'background:var(--okb);border-color:var(--ok);color:var(--ok)' : 'background:var(--kob);border-color:var(--ko);color:var(--ko)')
+                : (o.isCorrect ? 'background:var(--okb);border-color:var(--ok);color:var(--ok);opacity:.75' : '')"
             >
-              {{ o.label }}
-              <b v-if="multiPicked(detail.answers[q.id], o.id)"> ← marcada</b>
-              <b v-else-if="o.isCorrect"> (correcta)</b>
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:baseline">
+                <b>{{ o.label }}</b>
+                <span v-if="multiPicked(detail.answers[q.id], o.id) || o.isCorrect" style="font-size:11px;white-space:nowrap;opacity:.85">
+                  {{ multiPicked(detail.answers[q.id], o.id) ? 'marcada' : 'correcta' }}
+                </span>
+              </div>
+              <div v-if="o.why" class="mu opt-why">{{ o.why }}</div>
             </div>
             <div v-if="!detail.answers[q.id]" class="mu" style="font-size:13px">Sin respuesta</div>
           </div>
 
           <!-- Opción múltiple -->
-          <div v-else style="margin-top:6px;display:grid;gap:4px">
+          <div v-else class="opts-grid" style="margin-top:6px">
             <div
               v-for="o in q.options" :key="o.id"
-              style="font-size:13px;padding:4px 10px;border-radius:8px"
+              class="opt-card"
               :style="o.id === detail.answers[q.id]
-                ? (o.isCorrect ? 'background:var(--okb);color:var(--ok)' : 'background:var(--kob);color:var(--ko)')
-                : (o.isCorrect ? 'background:var(--okb);color:var(--ok);opacity:.7' : '')"
+                ? (o.isCorrect ? 'background:var(--okb);border-color:var(--ok);color:var(--ok)' : 'background:var(--kob);border-color:var(--ko);color:var(--ko)')
+                : (o.isCorrect ? 'background:var(--okb);border-color:var(--ok);color:var(--ok);opacity:.75' : '')"
             >
-              {{ o.label }}
-              <b v-if="o.id === detail.answers[q.id]"> ← marcada</b>
-              <b v-else-if="o.isCorrect"> (correcta)</b>
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:baseline">
+                <b>{{ o.label }}</b>
+                <span v-if="o.id === detail.answers[q.id] || o.isCorrect" style="font-size:11px;white-space:nowrap;opacity:.85">
+                  {{ o.id === detail.answers[q.id] ? 'marcada' : 'correcta' }}
+                </span>
+              </div>
+              <div v-if="o.why" class="mu opt-why">{{ o.why }}</div>
             </div>
             <div v-if="!detail.answers[q.id]" class="mu" style="font-size:13px">Sin respuesta</div>
           </div>
+
+          <p v-if="q.type !== 'open' && q.explanation" class="mu" style="font-size:13px;margin-top:6px;font-style:italic">
+            {{ q.explanation }}
+          </p>
         </div>
       </div>
 

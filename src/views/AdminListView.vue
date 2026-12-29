@@ -259,12 +259,12 @@ function validateQuizJson(raw: unknown): Quiz {
       explanation: x.explanation ?? '',
       isPinned: !!x.isPinned,
       fixedPosition: x.fixedPosition ?? null,
-      options: (x.options ?? []).map((o) => ({ id: o.id ?? crypto.randomUUID(), label: String(o.label), isCorrect: !!o.isCorrect })),
+      options: (x.options ?? []).map((o) => ({ id: o.id ?? crypto.randomUUID(), label: String(o.label), isCorrect: !!o.isCorrect, ...(o.why ? { why: String(o.why) } : {}) })),
       ...(x.type === 'group' ? {
         items: (x.items ?? []).map((it) => ({
           id: it.id ?? crypto.randomUUID(),
           text: String(it.text),
-          options: (it.options ?? []).map((o) => ({ id: o.id ?? crypto.randomUUID(), label: String(o.label), isCorrect: !!o.isCorrect })),
+          options: (it.options ?? []).map((o) => ({ id: o.id ?? crypto.randomUUID(), label: String(o.label), isCorrect: !!o.isCorrect, ...(o.why ? { why: String(o.why) } : {}) })),
         })),
       } : {}),
       ...(x.code ? { code: String(x.code) } : {}),

@@ -60,8 +60,8 @@
       </div>
 
       <p class="mu" style="margin-top:10px">
-        Banco: <b>{{ quiz.questions.length }}</b> · Cada examen: <b>{{ quiz.questionsPerExam }}</b> preguntas ·
-        máximo <b>{{ examMaxUnits * quiz.pointsPerQuestion }}</b> pts ({{ examMaxUnits }} unidades calificables) ·
+        Banco: <b>{{ quiz.questions.length }}</b> · Cada examen: <b>{{ quiz.questionsPerExam }}</b> ×
+        {{ quiz.pointsPerQuestion }} pts = máximo <b>{{ quiz.questionsPerExam * quiz.pointsPerQuestion }}</b> ·
         Fijas o con posición: <b>{{ reservedCount }}</b>
       </p>
       <p v-if="poolWarning" class="err">{{ poolWarning }}</p>
@@ -327,7 +327,7 @@
 <script setup lang="ts">
 import { ref, computed, reactive, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useAppStore, drawQuestions, newId, unitsOf } from '../store'
+import { useAppStore, drawQuestions, newId } from '../store'
 import type { Quiz, Question, Option } from '../store'
 import * as XLSX from 'xlsx'
 
@@ -363,14 +363,8 @@ const reservedCount = computed(() =>
   quiz.questions.filter(q => q.isPinned || q.fixedPosition !== null).length
 )
 
-/** Unidades máximas del examen: las N preguntas con más unidades del banco.
- *  (group = nº de sub-ítems, multi = nº de correctas, resto = 1). */
-const examMaxUnits = computed(() =>
-  quiz.questions.map(unitsOf).sort((a, b) => b - a).slice(0, quiz.questionsPerExam).reduce((s, u) => s + u, 0)
-)
-
 const poolWarning = computed(() => {
-  const max = examMaxUnits.value * quiz.pointsPerQuestion
+  const max = quiz.questionsPerExam * quiz.pointsPerQuestion
   if (quiz.passingScore > max) return `El mínimo (${quiz.passingScore}) supera el puntaje máximo (${max}).`
   if (reservedCount.value > quiz.questionsPerExam) return `Hay ${reservedCount.value} fijas/con posición, pero el examen solo lleva ${quiz.questionsPerExam}.`
   return ''
@@ -384,7 +378,7 @@ async function saveQuiz() {
   if (!(quiz.timeLimitMinutes >= 1 && quiz.timeLimitMinutes <= 240)) e.time = 'Entre 1 y 240 minutos.'
   if (!(quiz.questionsPerExam >= 1)) e.n = 'Mínimo 1 pregunta.'
   if (quiz.passingScore < 1) e.pass = 'Debe ser mayor que 0.'
-  else if (quiz.passingScore > examMaxUnits.value * quiz.pointsPerQuestion) e.pass = `No puede superar el puntaje máximo (${examMaxUnits.value * quiz.pointsPerQuestion}).`
+  else if (quiz.passingScore > quiz.questionsPerExam * quiz.pointsPerQuestion) e.pass = `No puede superar el puntaje máximo (${quiz.questionsPerExam * quiz.pointsPerQuestion}).`
   formErr.value = e
   if (Object.keys(e).length) return
 

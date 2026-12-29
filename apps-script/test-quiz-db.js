@@ -476,36 +476,40 @@ t('multi/group: startExam no filtra isCorrect en items ni opciones', () => {
   assert.ok(gq && gq.items.length === 2 && gq.items[0].options.length === 2, 'items seguros')
 })
 
-t('multi/group: calificación por unidades (item=1pt, multi aciertos−errores)', () => {
+t('multi/group: calificación todo-o-nada por pregunta', () => {
   const doc = JSON.parse([...files.values()].find(f => f.name === aiEx.code + '.json').content)
   const mcqQ = doc.snapshot.find(q => !q.type || q.type === 'mcq')
   const mulQ = doc.snapshot.find(q => q.type === 'multi')
   const grpQ = doc.snapshot.find(q => q.type === 'group')
-  assert.strictEqual(doc.maxScore, 5, '1 mcq + 2 multi + 2 items = 5 unidades')
+  assert.strictEqual(doc.maxScore, 3, '3 preguntas × 1 pt')
   const answers = {}
   answers[mcqQ.id] = mcqQ.options.find(o => o.isCorrect).id                    // +1
-  answers[mulQ.id] = mulQ.options.filter(o => o.isCorrect).map(o => o.id).join(',') // +2
+  answers[mulQ.id] = mulQ.options.filter(o => o.isCorrect).map(o => o.id).join(',') // +1 (todas las correctas)
   const [i1, i2] = grpQ.items
-  answers[grpQ.id] = [i1.id + ':' + i1.options.find(o => o.isCorrect).id,      // +1
-                      i2.id + ':' + i2.options.find(o => !o.isCorrect).id].join(',') // +0 (incorrecta)
+  answers[grpQ.id] = [i1.id + ':' + i1.options.find(o => o.isCorrect).id,
+                      i2.id + ':' + i2.options.find(o => !o.isCorrect).id].join(',') // +0 (1 ítem mal = todo mal)
   const r = ok(call('submitExam', { code: aiEx.code, answers, reason: 'manual' }), 'submit ai').result
-  assert.strictEqual(r.maxScore, 5)
-  assert.strictEqual(r.score, 4)
-  assert.strictEqual(r.correctCount, 4)
-  assert.strictEqual(r.incorrectCount, 1)
+  assert.strictEqual(r.maxScore, 3)
+  assert.strictEqual(r.score, 2)
+  assert.strictEqual(r.correctCount, 2)
+  assert.strictEqual(r.incorrectCount, 1, 'group con 1 ítem mal cuenta incorrecta entera')
   assert.strictEqual(r.unansweredCount, 0)
 })
 
-t('multi: pick incorrecto resta (piso 0) y sin picks cuenta sin responder', () => {
+t('multi/group: acierto total da el punto; parcial o vacío no', () => {
   const e2 = ok(call('startExam', { quizId: aiQz.id, name: 'Test AI 2' }), 'start ai2')
   const doc = JSON.parse([...files.values()].find(f => f.name === e2.code + '.json').content)
   const mulQ = doc.snapshot.find(q => q.type === 'multi')
+  const grpQ = doc.snapshot.find(q => q.type === 'group')
   const answers = {}
+  // multi: 1 correcta + 1 incorrecta → no es el conjunto exacto → incorrecta
   answers[mulQ.id] = [mulQ.options.find(o => o.isCorrect).id, mulQ.options.find(o => !o.isCorrect).id].join(',')
+  // group: TODOS los ítems bien → +1
+  answers[grpQ.id] = grpQ.items.map(it => it.id + ':' + it.options.find(o => o.isCorrect).id).join(',')
   const r = ok(call('submitExam', { code: e2.code, answers, reason: 'manual' }), 'submit ai2').result
-  assert.strictEqual(r.correctCount, 0, '1 acierto − 1 error = 0')
-  assert.strictEqual(r.incorrectCount, 2, 'las 2 correctas no logradas cuentan incorrectas')
-  assert.strictEqual(r.unansweredCount, 3, 'mcq + 2 items sin responder')
+  assert.strictEqual(r.correctCount, 1, 'solo el group completo suma')
+  assert.strictEqual(r.incorrectCount, 1, 'multi con un pick mal cuenta incorrecta')
+  assert.strictEqual(r.unansweredCount, 1, 'mcq sin responder')
   ok(call('setPublished', { id: aiQz.id, published: false }, adminTok), 'despublicar ai')
   ok(call('deleteQuiz', { id: aiQz.id }, adminTok), 'delete ai')
   ok(call('deleteQuiz', { id: 'probe-multi-ok' }, adminTok), 'delete probe')

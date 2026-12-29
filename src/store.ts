@@ -19,11 +19,14 @@ export function newId(): string {
 export const DRIVE = !SUPABASE_ENABLED && API_ENABLED
 export const BACKEND: 'supabase' | 'drive' | 'local' = SUPABASE_ENABLED ? 'supabase' : DRIVE ? 'drive' : 'local'
 
-/** Unidades calificables de una pregunta: ítems de 'group', correctas de 'multi', 1 en el resto. */
-export function unitsOf(q: Pick<Question, 'type' | 'options'> & { items?: { options: unknown[] }[] }): number {
-  if (q.type === 'group') return (q.items ?? []).length
-  if (q.type === 'multi') return q.options.filter(o => o.isCorrect).length
-  return 1
+/** Resuelve la selección 'group' ("itemId:optId,…") a un mapa itemId → optId. */
+export function groupPicks(raw: unknown): Record<string, string> {
+  const picks: Record<string, string> = {}
+  for (const pair of String(raw ?? '').split(',')) {
+    const [k, v] = pair.split(':')
+    if (k && v) picks[k] = v
+  }
+  return picks
 }
 
 function errMsg(e: unknown): string {
@@ -318,7 +321,7 @@ export const useAppStore = defineStore('app', () => {
         questionsPerExam: safeQuiz.questionsPerExam,
         pointsPerQuestion: safeQuiz.pointsPerQuestion,
         passingScore: safeQuiz.passingScore,
-        maxScore: questions.reduce((s, q) => s + unitsOf(q), 0) * safeQuiz.pointsPerQuestion,
+        maxScore: questions.length * safeQuiz.pointsPerQuestion,
       }
       const { data: row, error: err2 } = await supabase.from('attempts').insert({
         quiz_id: safeQuiz.id,
@@ -413,42 +416,38 @@ export const useAppStore = defineStore('app', () => {
       return result
     }
 
-    // Local mode: client-side scoring (unidades: ítems de group, correctas de multi, 1 por mcq)
-    let correct = 0, incorrect = 0, unanswered = 0, maxUnits = 0
+    // Local mode: client-side scoring — todo-o-nada por pregunta
+    // (group: todos los sub-ítems bien; multi: todas las correctas y ninguna incorrecta)
+    let correct = 0, incorrect = 0, unanswered = 0
     for (const q of a.questions) {
       if (q.type === 'group') {
-        const picks: Record<string, string> = {}
-        for (const pair of String(a.answers[q.id] ?? '').split(',')) {
-          const [k, v] = pair.split(':')
-          if (k && v) picks[k] = v
-        }
+        const picks = groupPicks(a.answers[q.id])
+        let answeredAny = false, allRight = (q.items?.length ?? 0) > 0
         for (const it of q.items ?? []) {
-          maxUnits++
           const oid = picks[it.id]
-          if (!oid) { unanswered++; continue }
-          it.options.find(o => o.id === oid)?.isCorrect ? correct++ : incorrect++
+          if (!oid) { allRight = false; continue }
+          answeredAny = true
+          if (!it.options.find(o => o.id === oid)?.isCorrect) allRight = false
         }
+        if (!answeredAny) unanswered++
+        else if (allRight) correct++
+        else incorrect++
         continue
       }
       if (q.type === 'multi') {
         const picked = new Set(String(a.answers[q.id] ?? '').split(',').filter(Boolean))
-        const rights = q.options.filter(o => o.isCorrect)
-        maxUnits += rights.length
-        if (!picked.size) { unanswered += rights.length; continue }
-        const hits = rights.filter(o => picked.has(o.id)).length
-        const wrongPicks = q.options.filter(o => !o.isCorrect && picked.has(o.id)).length
-        const earn = Math.max(0, hits - wrongPicks)
-        correct += earn; incorrect += rights.length - earn
+        if (!picked.size) { unanswered++; continue }
+        const perfect = q.options.every(o => o.isCorrect === picked.has(o.id))
+        perfect ? correct++ : incorrect++
         continue
       }
-      maxUnits++
       const optId = a.answers[q.id]
       if (optId === null) { unanswered++; continue }
       q.options.find(o => o.id === optId)?.isCorrect ? correct++ : incorrect++
     }
     const result: AttemptResult = {
       score: correct * a.quiz.pointsPerQuestion,
-      maxScore: maxUnits * a.quiz.pointsPerQuestion,
+      maxScore: a.questions.length * a.quiz.pointsPerQuestion,
       passingScore: a.quiz.passingScore,
       passed: correct * a.quiz.pointsPerQuestion >= a.quiz.passingScore,
       correctCount: correct,
@@ -468,8 +467,7 @@ export const useAppStore = defineStore('app', () => {
       return `El banco tiene ${quiz.questions.length} preguntas y el examen pide ${quiz.questionsPerExam}.`
     if (reserved > quiz.questionsPerExam)
       return `Hay ${reserved} fijas/con posición, pero el examen solo lleva ${quiz.questionsPerExam}.`
-    const maxUnits = quiz.questions.map(unitsOf).sort((a, b) => b - a).slice(0, quiz.questionsPerExam).reduce((s, u) => s + u, 0)
-    if (quiz.passingScore > maxUnits * quiz.pointsPerQuestion)
+    if (quiz.passingScore > quiz.questionsPerExam * quiz.pointsPerQuestion)
       return 'El mínimo supera el puntaje máximo.'
     return null
   }

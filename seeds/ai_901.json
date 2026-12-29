@@ -5,7 +5,7 @@
   "timeLimitMinutes": 60,
   "questionsPerExam": 52,
   "pointsPerQuestion": 1,
-  "passingScore": 57,
+  "passingScore": 45,
   "published": false,
   "questions": [
     {
@@ -16,25 +16,29 @@
         {
           "id": "bc79af9e-4d0f-50c0-a311-8dc7c6de8e4a",
           "label": "AudioOutputConfig",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Configura la SALIDA de audio (altavoz o archivo), no la conexión con el servicio."
         },
         {
           "id": "67f6a63f-5728-538b-a287-086e6456ede3",
           "label": "SpeechSynthesizer",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "SpeechSynthesizer convierte texto en voz; consume una SpeechConfig, no la define."
         },
         {
           "id": "3eb4e42f-b6ab-56f2-ad01-7b77282f2dee",
           "label": "AudioConfig",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "AudioConfig define la ENTRADA de audio (micrófono o stream), no el servicio."
         },
         {
           "id": "5e1c210b-cc53-5150-a906-652d486da286",
           "label": "SpeechConfig",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "SpeechConfig encapsula clave, región y parámetros de voz: es la clase de configuración."
         }
       ],
-      "explanation": "SpeechConfig sets up the service connection (subscription key, region). AudioConfig/AudioOutputConfig configure audio sources/outputs; SpeechSynthesizer performs TTS.",
+      "explanation": "SpeechConfig define la suscripción, la región y los parámetros del servicio de voz; es la clase de configuración del SDK.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -46,25 +50,29 @@
         {
           "id": "97da0c1d-d26c-5e6f-a63c-49d92fc488e8",
           "label": "system instructions",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Las instrucciones del sistema definen persona, rol y comportamiento del agente."
         },
         {
           "id": "a7d92f32-878b-5720-a4d8-9340b57b90eb",
           "label": "temperature",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Temperature solo ajusta la aleatoriedad de las respuestas, no el rol."
         },
         {
           "id": "5b4d5741-4e2f-5e47-af7d-2672b9b1d9ed",
           "label": "tokens per minute (TPM)",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "TPM es una cuota de despliegue (throughput), no define comportamiento."
         },
         {
           "id": "a943f58d-cce2-5e9d-a5b4-27ce0e5376c4",
           "label": "max completion tokens",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Max completion tokens limita la longitud de la respuesta, no el rol del agente."
         }
       ],
-      "explanation": "System instructions define the agent's role and behavior. Temperature controls randomness; TPM and max tokens are capacity parameters.",
+      "explanation": "Las instrucciones del sistema (system prompt) definen el rol y el comportamiento del agente.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -76,25 +84,29 @@
         {
           "id": "4c54a044-616d-57d1-a8b5-f6b7926cbbc2",
           "label": "an optical character recognition (OCR)-only document processing pipeline",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "OCR solo extrae texto en crudo, sin campos estructurados ni valores anidados."
         },
         {
           "id": "18a3997c-a1e3-5635-ad9e-435b54dd5194",
           "label": "a transcription workflow in Azure Speech in Foundry Tools",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "La transcripción de Speech convierte audio en texto; las facturas son documentos."
         },
         {
           "id": "b07921a9-7869-5d85-a9db-fd36ae10d04c",
           "label": "an analyzer in Azure Content Understanding in Foundry Tools",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Un analyzer de Content Understanding extrae campos estructurados (incluidos anidados) de documentos."
         },
         {
           "id": "b3155286-af47-5ab3-ab0d-aca8401ba030",
           "label": "an Azure AI Search service",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Azure AI Search indexa y busca contenido; no es el extractor de campos."
         }
       ],
-      "explanation": "Content Understanding analyzers extract structured (incl. nested) fields using a schema. OCR-only lacks schema semantics; Speech is for audio; AI Search is for indexing.",
+      "explanation": "Azure Content Understanding extrae campos estructurados y anidados de documentos mediante analizadores configurables.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -106,25 +118,29 @@
         {
           "id": "7edbed1a-4524-5971-af60-e27dba58d5b4",
           "label": "image analysis",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Image analysis analiza imágenes existentes; no crea contenido nuevo."
         },
         {
           "id": "342c1a65-dc1a-5a73-ae07-0074bc66a8ff",
           "label": "image generation",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Image generation crea imágenes nuevas a partir de descripciones de texto."
         },
         {
           "id": "44ad6ab3-4ebe-53a0-a290-975994c7c5ff",
           "label": "object detection",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Object detection localiza objetos dentro de una imagen existente."
         },
         {
           "id": "aa89a2ce-ff19-5e08-a813-988364391978",
           "label": "optical character recognition (OCR)",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "OCR extrae texto impreso o manuscrito de imágenes, no genera imágenes."
         }
       ],
-      "explanation": "Image generation creates new images from text prompts. Analysis/OCR extract info from existing images; object detection locates objects.",
+      "explanation": "Generar imágenes nuevas a partir de texto es la workload de image generation.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -136,25 +152,29 @@
         {
           "id": "e8381d4f-0220-5439-a2d6-892c27c2bc56",
           "label": "Top P",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Top P ajusta la diversidad del muestreo, no el límite de tokens."
         },
         {
           "id": "c7af1663-0ec1-51d2-ae00-b63bb0b01360",
           "label": "Temperature",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Temperature controla la aleatoriedad de la respuesta, no su longitud ni costo."
         },
         {
           "id": "3f81b8d5-6ce7-5fbb-aece-2814a6cbe367",
           "label": "Max Completion Tokens",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Max Completion Tokens limita los tokens generados por respuesta: menos tokens = menos costo."
         },
         {
           "id": "3bfab472-c850-5dda-a847-4e9935fb974d",
           "label": "Model version settings",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "La versión del modelo define qué modelo corre, no el límite de salida."
         }
       ],
-      "explanation": "Max Completion Tokens caps response length, directly controlling cost and length. Temperature/TopP affect randomness, not length.",
+      "explanation": "Max Completion Tokens acota los tokens de salida de cada respuesta, lo que controla directamente el costo.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -166,25 +186,29 @@
         {
           "id": "d2ee10b1-a44f-5175-a03d-f04fa00abac2",
           "label": "Named Entity Recognition (NER)",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "NER identifica y clasifica menciones de personas, organizaciones y lugares."
         },
         {
           "id": "24ca965d-c6dc-51d4-a1ad-02dd63bdbcec",
           "label": "key phrase extraction",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Key phrase extraction devuelve frases clave del texto, no entidades tipadas."
         },
         {
           "id": "c5bc14e4-fb3c-59db-a992-615191e872a0",
           "label": "sentiment analysis",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Sentiment analysis mide el tono (positivo/negativo), no identifica entidades."
         },
         {
           "id": "a3c75915-391c-54e2-ada0-67cfa3895054",
           "label": "summarization",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Summarization resume el contenido; no etiqueta entidades."
         }
       ],
-      "explanation": "NER identifies entities like people, organizations, and locations. Key phrases extract topics; sentiment detects tone; summarization condenses text.",
+      "explanation": "Named Entity Recognition (NER) detecta entidades como personas, organizaciones y ubicaciones en texto.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -196,25 +220,29 @@
         {
           "id": "dc79fd19-8598-50d7-a728-a161f9c93e5d",
           "label": "speech recognition",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Speech recognition transcribe audio a texto; no genera contenido escrito."
         },
         {
           "id": "039d7dee-e1a2-5ae1-a418-ff5ceddd0590",
           "label": "text classification",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Text classification etiqueta texto existente; no crea borradores nuevos."
         },
         {
           "id": "d27ca4fd-6563-5ab7-a233-19eb06a190f1",
           "label": "generative AI",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Generative AI produce contenido nuevo (texto, imágenes, código) a partir de una descripción."
         },
         {
           "id": "9d172398-e7ec-5d23-a069-e15c46d2a8cd",
           "label": "computer vision",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Computer vision trabaja con imágenes, no con redacción de texto."
         }
       ],
-      "explanation": "Generating new content (email drafts) is the hallmark of generative AI. Classification/recognition/vision don't create text.",
+      "explanation": "Redactar borradores nuevos (emails de marketing) es generación de contenido: workload generativa.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -226,25 +254,29 @@
         {
           "id": "db9d7b18-eca8-5d87-adbb-930fb683a8d4",
           "label": "Encrypt stored customer data and restrict access by using role-based controls.",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Cifrado y RBAC corresponden a privacidad y seguridad, no a inclusión."
         },
         {
           "id": "a400a751-de90-5ce8-a765-bf4e8e7ea635",
           "label": "Evaluate model outputs across demographic groups to reduce bias.",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Evaluar sesgo entre grupos demográficos es fairness, no inclusiveness."
         },
         {
           "id": "fa1d01d3-3669-5e63-a2b8-9dced259d5af",
           "label": "Design the interface to support multiple languages and screen readers.",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Soportar varios idiomas y lectores de pantalla amplía el acceso: eso es inclusiveness."
         },
         {
           "id": "cfea9d2c-d74e-5c6f-ad37-6710e451d70f",
           "label": "Provide explanations about how predictions are generated.",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Explicar cómo se generan las predicciones corresponde a transparency."
         }
       ],
-      "explanation": "Inclusiveness = accessible and effective for all users: multiple languages + screen readers. A=privacy/security, B=fairness, D=transparency.",
+      "explanation": "Inclusiveness = diseñar para que todos puedan usar el sistema (idiomas, accesibilidad).",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -256,25 +288,29 @@
         {
           "id": "5bb497d1-e23b-522f-ac81-70468d36fc5f",
           "label": "The exported playground session history",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El historial del playground sirve para pruebas interactivas, no para llamar al modelo."
         },
         {
           "id": "cf6198b6-bfad-5818-a151-d0a3cf4eca41",
           "label": "The model training dataset",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El dataset de entrenamiento no se usa para invocar el deployment."
         },
         {
           "id": "68115f47-9bf4-50dd-ac7d-955707b2c5b4",
           "label": "The Foundry project display name",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El nombre del proyecto es solo una etiqueta; no sirve para autenticar llamadas."
         },
         {
           "id": "c19e0733-de42-5a78-af61-d0d489fda72e",
           "label": "The model endpoint and authentication credentials",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "El endpoint y las credenciales son lo que el código necesita para llamar al modelo."
         }
       ],
-      "explanation": "Any API call needs WHERE (endpoint) and HOW TO AUTH (credentials). Playground history and training data don't provide connectivity.",
+      "explanation": "Para invocar un deployment desde código se necesitan el endpoint y sus credenciales de autenticación.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -286,20 +322,23 @@
         {
           "id": "14e50f70-6149-58e4-ad34-fac58f105cb1",
           "label": "required",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "required fuerza al agente a llamar una o más herramientas en cada solicitud."
         },
         {
           "id": "ca0da084-a658-5093-aa46-f2031cb8324b",
           "label": "auto",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "auto deja que el modelo decida si llama la herramienta: no garantiza la llamada."
         },
         {
           "id": "22a82ac6-2af8-595c-a3ab-e0368c831c60",
           "label": "none",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "none bloquea las herramientas: el agente nunca llamaría la función."
         }
       ],
-      "explanation": "tool_choice=required forces at least one tool call on every response. auto lets the model decide; none blocks tools.",
+      "explanation": "tool_choice=required obliga al agente a invocar al menos una herramienta (la Azure function).",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -311,25 +350,29 @@
         {
           "id": "66c0ba42-e607-51ae-aba0-52f5975bb4bd",
           "label": "a system message that includes both a text item and an image item in the content array",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El system message define comportamiento del modelo; la imagen del usuario va en un mensaje user."
         },
         {
           "id": "97c9fc6e-de46-5d3c-a8ab-f28e2b2ef9f2",
           "label": "a system message that includes only a text item and sends an image item in a separate request",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El system no lleva input del usuario; además la imagen se adjunta en el mismo mensaje user."
         },
         {
           "id": "3b1ec633-fd71-51ba-a7d7-a6afb4a14d27",
           "label": "a user message that includes only a text item and sends an image item in a separate request",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "La imagen va en el MISMO mensaje user como bloque input_image, no en una solicitud aparte."
         },
         {
           "id": "b49b29c7-e5df-5115-a6b2-486f55a26457",
           "label": "a user message that includes both a text item and an image item in the content array",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Un mensaje user con content [text, image] entrega pregunta e imagen en una sola solicitud."
         }
       ],
-      "explanation": "One user message with both items = single round trip and preserves text↔image context. System messages are for platform config, and separate requests add latency.",
+      "explanation": "Los mensajes user pueden llevar un arreglo content con bloques de texto e imagen juntos.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -341,25 +384,29 @@
         {
           "id": "2e059bf1-0e75-56c7-a8ca-1a63646d2c1c",
           "label": "key phrase extraction",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Key phrase extraction opera sobre texto, no sobre grabaciones de audio."
         },
         {
           "id": "fdc14eb5-a459-50ca-a5bd-0aa15825bb92",
           "label": "transcription",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Transcription transcribe el audio a texto: es la feature para contenido de voz."
         },
         {
           "id": "f108b36a-6ff3-5170-a1cf-e44491ccc36f",
           "label": "Voice Live",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Voice Live es la experiencia conversacional de voz completa, no la transcripción."
         },
         {
           "id": "1b5c22ed-0df7-59ba-aa44-1e18141a2b8b",
           "label": "optical character recognition (OCR)",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "OCR extrae texto de imágenes y documentos, no de audio."
         }
       ],
-      "explanation": "Transcription converts spoken audio into text. OCR is for images; key phrases/Voice Live don't apply here.",
+      "explanation": "Transcription convierte audio hablado en texto; es la feature de Content Understanding para voz.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -371,25 +418,29 @@
         {
           "id": "10cdaa83-b699-565c-a495-8b16e73568be",
           "label": "document analyzer",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El document analyzer procesa documentos (PDF, imágenes de texto), no audio."
         },
         {
           "id": "30429b45-517e-5d74-a903-299309cdeb2b",
           "label": "video analyzer",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El video analyzer procesa video, no grabaciones de voz."
         },
         {
           "id": "d88d256c-5eeb-509b-a31e-32180a907ec5",
           "label": "audio analyzer",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "El audio analyzer transcribe y extrae información de archivos de audio."
         },
         {
           "id": "2081be46-2154-5a9f-a889-ca34e23d3132",
           "label": "image analyzer",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El image analyzer procesa imágenes, no audio."
         }
       ],
-      "explanation": "Audio input → audio analyzer: it transcribes and extracts entities/structure from recordings.",
+      "explanation": "Las grabaciones de voz se procesan con el audio analyzer de Content Understanding.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -401,25 +452,29 @@
         {
           "id": "1ed3a2d1-2cb0-54a7-ae78-24890fafc3ea",
           "label": "Call analyze() to return the extracted fields synchronously in the same request.",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "analyze() síncrono no existe: el análisis es una operación de larga duración."
         },
         {
           "id": "556f2872-bd81-526e-a7fb-be8f77bdaf9f",
           "label": "Submit the PDF to an analyzer and read the results from the request headers.",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Los resultados no viajan en headers; hay que consultar la operación."
         },
         {
           "id": "d2443e4e-63fb-5db4-adfa-947b5c2e471b",
           "label": "Call begin_analyze(), and then call poller.result() to retrieve the results.",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "begin_analyze() + poller.result() es el patrón estándar del SDK para obtener el resultado."
         },
         {
           "id": "9ecc5834-4e99-55b3-a93c-ac97381df040",
           "label": "Use optical character recognition (OCR) to extract text from the PDF and map the fields in the code.",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "OCR solo extrae texto; no devuelve los campos estructurados del analyzer."
         }
       ],
-      "explanation": "begin_analyze() is a long-running operation that returns a poller; poller.result() waits and returns the AnalyzeResult payload.",
+      "explanation": "La API es asíncrona (patrón LRO): begin_analyze inicia el trabajo y poller.result() espera y devuelve los campos.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -431,25 +486,29 @@
         {
           "id": "0406907e-83cc-53ae-aadb-11e2eac7c075",
           "label": "image_generation",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "image_generation es para generar imágenes, no para enviarlas como entrada."
         },
         {
           "id": "aadd6996-784d-58af-a72e-ad8950b41ffe",
           "label": "output_image",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "output_image es un bloque de salida; la imagen del usuario es de entrada."
         },
         {
           "id": "92def5bd-9eda-50ee-af5f-12a40d22fd41",
           "label": "input_image",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "input_image es el tipo de bloque correcto para adjuntar una imagen en el request."
         },
         {
           "id": "041c65e4-3d15-5f6a-a561-c10bbd1aeeb9",
           "label": "image_base64",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "image_base64 no es un tipo de bloque válido; el base64 va dentro de input_image."
         }
       ],
-      "explanation": "input_image is the content block type for images sent TO the model. image_base64 is an encoding, not a content type; output_image is a response block.",
+      "explanation": "En la Responses API, la imagen de entrada se envía como bloque content de tipo input_image.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -461,25 +520,29 @@
         {
           "id": "0dc818df-81d8-55c3-a805-925572d4226a",
           "label": "A Microsoft Foundry project",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El proyecto agrupa trabajo en Foundry, pero el recurso aprovisionado es el Foundry resource."
         },
         {
           "id": "747a11ba-95dd-5fe7-aef3-bb5bf3d3f5b2",
           "label": "an Azure OpenAI resource",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Azure OpenAI da acceso a modelos; Content Understanding es un recurso distinto."
         },
         {
           "id": "81682a9e-b373-5746-ab95-e93535ecd92b",
           "label": "a Microsoft Foundry resource",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Se crea un recurso de Microsoft Foundry que habilita Content Understanding."
         },
         {
           "id": "fbd09895-af1e-5dbb-a2ae-fb95ebfbbfad",
           "label": "an Azure AI Search service",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "AI Search sirve para búsqueda e índices, no para extraer campos de facturas."
         }
       ],
-      "explanation": "Content Understanding runs on a Microsoft Foundry resource (the service resource), which hosts the analyzers.",
+      "explanation": "Content Understanding se usa a través de un recurso de Microsoft Foundry creado en la suscripción.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -491,25 +554,29 @@
         {
           "id": "a6d4dc10-5d1a-57a7-a3e0-1cc19e44a888",
           "label": "data:image/jpeg;base64,<binary_image_data>",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "El formato data:image/...;base64 embebe la imagen directamente en el request."
         },
         {
           "id": "c23f2500-21a6-5184-ae87-8e506904bdf4",
           "label": "file:///C:/images/photo.jpg",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Las rutas locales del PC no son accesibles por el servicio remoto."
         },
         {
           "id": "64da7407-1019-536a-a352-598caba84444",
           "label": "C:\\images\\photo.jpg",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Una ruta de Windows tampoco llega al servicio; la imagen debe enviarse o ser pública."
         },
         {
           "id": "a84f9992-fd33-565d-ab39-d9aa5bed6baf",
           "label": "https://<your-storage-account>.blob.core.windows.net/<container>/<file>.jpg",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Una URL de blob funcionaría si es pública, pero embeber implica enviar el base64."
         }
       ],
-      "explanation": "A data URL embeds the binary image (base64) directly in the payload. file:// and local paths are unreachable for the service; a blob URL needs external storage.",
+      "explanation": "Para embeber la imagen en el propio request se usa una data URI con el contenido en base64.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -521,25 +588,29 @@
         {
           "id": "6819fa6d-5e37-5393-a9b7-f7cd384ae028",
           "label": "speech recognition",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Speech recognition convierte voz en texto; es la dirección contraria."
         },
         {
           "id": "2f24bff6-fabe-50ee-af7a-5c605b3872b8",
           "label": "speech synthesis",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Speech synthesis genera voz a partir de texto: justo lo que pide el escenario."
         },
         {
           "id": "38651104-90ea-59b3-a77d-71114a2c697a",
           "label": "speaker recognition",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Speaker recognition identifica QUIÉN habla, no genera audio."
         },
         {
           "id": "e450b92a-d936-536d-a908-ce270d71d148",
           "label": "speech translation",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Speech translation traduce audio entre idiomas; aquí no hay traducción."
         }
       ],
-      "explanation": "Speech synthesis = text to speech. Recognition is speech→text; speaker recognition identifies who; translation converts languages.",
+      "explanation": "Speech synthesis (text to speech) convierte texto en audio hablado natural.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -551,25 +622,29 @@
         {
           "id": "3f911ae1-2d20-5f18-ac92-dbdbdfe2dd7e",
           "label": "speech to text batch transcription",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Batch transcription procesa colecciones de archivos en Storage de forma asíncrona."
         },
         {
           "id": "04c5178c-2d2a-5b53-a92a-6633509d4594",
           "label": "speech to text real-time transcription",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Real-time transcription es para streams en vivo, no para archivos almacenados en masa."
         },
         {
           "id": "4a8337cb-d98b-51ff-a598-65b5673d0283",
           "label": "text to speech",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Text to speech genera voz desde texto; es lo contrario a transcribir."
         },
         {
           "id": "1eba8800-45ce-58a9-ad23-10b45952ca50",
           "label": "speech translation",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Speech translation traduce audio a OTRO idioma; aquí solo se pide transcribir."
         }
       ],
-      "explanation": "Batch transcription processes large volumes of stored audio asynchronously and cheaply. Real-time is for live streams; the others aren't transcription of recordings.",
+      "explanation": "Miles de archivos guardados se transcriben en lote: batch transcription es el modo asíncrono para colecciones.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -581,25 +656,29 @@
         {
           "id": "508fb7df-f47e-5330-a0f2-4ade14b416fb",
           "label": "Compliance",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Compliance muestra cumplimiento, no comparativas de costo entre modelos."
         },
         {
           "id": "8d252cd8-4f26-5c9b-a59a-887bd0ba17c8",
           "label": "Evaluator catalog",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El evaluator catalog evalúa salidas de TU aplicación, no precios de modelos."
         },
         {
           "id": "4653b140-7419-5848-acfb-da612c16ba36",
           "label": "Tools",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Tools agrupa utilidades de desarrollo, no la comparativa de modelos."
         },
         {
           "id": "e8973a8a-d056-5570-a173-3e5e4333b316",
           "label": "Model leaderboard",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Model leaderboard compara LLMs del catálogo incluyendo costo: es la herramienta."
         }
       ],
-      "explanation": "The Model leaderboard benchmarks models (cost, latency, quality) for comparison before deploying.",
+      "explanation": "El Model leaderboard del portal permite comparar modelos (calidad, costo) antes de elegir.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -611,25 +690,29 @@
         {
           "id": "082c2d7a-8198-578b-a7d8-d643b5ce30d6",
           "label": "a base64-encoded image data",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Los datos de imagen en base64 viajan dentro del propio JSON del request."
         },
         {
           "id": "533cf014-dd93-531f-a386-7f66800aeb5a",
           "label": "a CSV file attachment",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Un CSV no es un formato de imagen ni un payload válido."
         },
         {
           "id": "db47efa9-b2cd-55e1-abff-89e680f47abc",
           "label": "an MP4 video stream",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Un stream de video MP4 no es una imagen embebible en el request."
         },
         {
           "id": "fe94a129-1524-5860-a5c7-f0fe19d4fd62",
           "label": "a shared access signature (SAS) token",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Un SAS token da acceso a un archivo en Storage, pero no embebe el contenido."
         }
       ],
-      "explanation": "Vision APIs accept image URLs or base64-encoded data (data:image/...;base64,...). CSV/MP4 aren't image inputs and SAS tokens aren't parsed by the API.",
+      "explanation": "Embeber la imagen en el request = enviar sus datos binarios codificados en base64.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -641,25 +724,29 @@
         {
           "id": "a5c48e56-5a62-5730-a729-c0a7d1dbd325",
           "label": "system prompt",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "El system prompt define persona, rol y reglas de comportamiento del agente."
         },
         {
           "id": "39644d21-68d3-5ec0-a0af-8a1558ceb99b",
           "label": "deployment slot",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Un deployment slot es un entorno de despliegue, no configura comportamiento."
         },
         {
           "id": "090da05d-2b22-5046-a7f1-74c61434110c",
           "label": "embedding index",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Un embedding index sirve para búsqueda semántica (RAG), no para la persona."
         },
         {
           "id": "bd31f612-fec6-5550-a9bf-17d13699de3f",
           "label": "fine-tuning job",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Fine-tuning reentrena el modelo; no hace falta para definir su persona."
         }
       ],
-      "explanation": "The system prompt defines persona, boundaries and behavior. Deployment slots host apps; embedding indexes serve RAG; fine-tuning is offline training.",
+      "explanation": "El system prompt establece la persona y el comportamiento del agente.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -671,25 +758,29 @@
         {
           "id": "0496b461-991e-5946-aa83-3fe81ae882e2",
           "label": "computer vision",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "La lectura de texto en imágenes/documentos es computer vision (OCR)."
         },
         {
           "id": "66f6c9a0-c088-5481-a976-47b91374bde9",
           "label": "image generation",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Image generation crea imágenes; no extrae texto de ellas."
         },
         {
           "id": "6b6d62df-2a07-54cd-ab32-7451db4c207c",
           "label": "sentiment analysis",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Sentiment analysis opera sobre texto ya disponible, no sobre documentos escaneados."
         },
         {
           "id": "bb72c4f3-703b-5d8f-a2ce-a3f900a340ae",
           "label": "speech synthesis",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Speech synthesis genera audio; no lee texto de imágenes."
         }
       ],
-      "explanation": "OCR is a sub-discipline of computer vision: the system must visually analyze the layout before reading text.",
+      "explanation": "Extraer texto impreso o manuscrito de imágenes y documentos es parte de computer vision (OCR).",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -701,25 +792,29 @@
         {
           "id": "576ae28d-0cf7-5e9a-ac4c-6694bffe3c6e",
           "label": "accountability",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "La revisión humana de decisiones asigna responsabilidad: es accountability."
         },
         {
           "id": "2ad5f3f9-5bb5-5c05-a90c-b818c35fee3a",
           "label": "fairness",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Fairness trata sobre sesgo y equidad entre grupos, no supervisión."
         },
         {
           "id": "2d946bb6-1224-5f27-a2c5-5f15deb821da",
           "label": "privacy and security",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Privacy and security protege datos, no el control humano de decisiones."
         },
         {
           "id": "b88696e6-cd7d-5f1e-a49e-001b7f3a09db",
           "label": "transparency",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Transparency es explicar cómo funciona el sistema, no la supervisión humana."
         }
       ],
-      "explanation": "Accountability = humans remain responsible for system outcomes, implemented via human-in-the-loop review of high-stakes predictions.",
+      "explanation": "Accountability = responsabilidad humana sobre las decisiones del sistema de IA.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -731,25 +826,29 @@
         {
           "id": "b8113975-2f3f-5be5-ac16-7afa4402e746",
           "label": "fairness",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Analizar resultados por grupo demográfico para reducir sesgo es fairness."
         },
         {
           "id": "7d0e74f4-5eaa-58e3-aeab-10acaacc96aa",
           "label": "accountability",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Accountability es la responsabilidad humana sobre el sistema, no la equidad."
         },
         {
           "id": "f15654d5-bb90-5983-a0b5-4db1853f2f28",
           "label": "privacy and security",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Privacy and security protege los datos, no la equidad de resultados."
         },
         {
           "id": "79632eb7-a6b0-5fb3-a1c0-d319f109e5d7",
           "label": "transparency",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Transparency es explicabilidad del sistema, no el análisis de sesgo."
         }
       ],
-      "explanation": "Fairness = no discrimination across demographic groups; measuring outcomes by group is how bias is detected.",
+      "explanation": "Fairness exige evaluar los resultados por grupos demográficos para detectar y reducir sesgo.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -761,25 +860,29 @@
         {
           "id": "ef2f372d-a377-5e31-a3bc-a8e1048bc545",
           "label": "be explainable to users",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Explicar el sistema a los usuarios es justo el principio de transparencia."
         },
         {
           "id": "1d58ea17-55c2-5600-aaf2-3a448f082749",
           "label": "protect sensitive user data",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Proteger datos sensibles corresponde a privacy and security."
         },
         {
           "id": "36d01c39-c092-5a8b-a357-256a754d35ba",
           "label": "reduce bias in decisions",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Reducir sesgo corresponde a fairness."
         },
         {
           "id": "fc2706c4-b3df-548b-afa1-2a3293dbebb7",
           "label": "require human oversight",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "La supervisión humana corresponde a accountability."
         }
       ],
-      "explanation": "Transparency = explainable systems (how decisions are made, data used, limitations, automation notice).",
+      "explanation": "Transparency = el sistema debe ser comprensible: los usuarios saben que es IA y cómo decide.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -791,25 +894,29 @@
         {
           "id": "a51abdbb-c941-5918-a917-0c56e4f44817",
           "label": "generative AI",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Crear contenido nuevo es la definición de generative AI."
         },
         {
           "id": "7150228c-507a-5391-aa9d-c4a56f82ab0e",
           "label": "content understanding",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Content understanding analiza y extrae de contenido existente; no crea."
         },
         {
           "id": "3638c358-45aa-561b-ae39-5994f797e341",
           "label": "information extraction",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Information extraction extrae datos de contenido existente."
         },
         {
           "id": "767b72d6-62ba-5ca8-a21f-2230a12f58b3",
           "label": "text analysis",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Text analysis analiza texto existente; no genera contenido nuevo."
         }
       ],
-      "explanation": "Generative AI synthesizes new artifacts; the others analyze or extract from existing content.",
+      "explanation": "Generative AI es la workload que crea contenido nuevo: texto, imágenes, código o audio.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -821,25 +928,29 @@
         {
           "id": "b6b86ca4-4188-51c4-a84f-230cbdb6268c",
           "label": "asynchronously",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "El procesamiento es asíncrono: se inicia el análisis y luego se consulta el resultado."
         },
         {
           "id": "96abc35b-76f1-54e8-aaf9-119c571fe202",
           "label": "synchronously",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "No es síncrono: analizar documentos puede tardar y se hace con polling."
         },
         {
           "id": "839f87ba-3336-5909-a884-22bab7f2932f",
           "label": "returned only as unstructured plain text",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Devuelve JSON estructurado con los campos, no texto plano."
         },
         {
           "id": "b8cf3e85-57c6-546f-a856-ace49dae2079",
           "label": "limited to optical character recognition (OCR)-only processing",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "OCR es solo la primera fase; también extrae campos estructurados."
         }
       ],
-      "explanation": "begin_analyze returns a poller (InProgress) that you poll until the job finishes — a long-running asynchronous operation.",
+      "explanation": "Content Understanding procesa las solicitudes de forma asíncrona (operación de larga duración).",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -851,25 +962,29 @@
         {
           "id": "6a20a1b7-0572-587c-acbe-e11b21ac92f7",
           "label": "a schema",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "El schema declara campos, tipos de datos y descripciones que el analyzer debe extraer."
         },
         {
           "id": "1141fb16-3ef1-5cec-aba0-fd33bb60e008",
           "label": "a keyword list",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Una lista de keywords no define estructura ni tipos de los campos."
         },
         {
           "id": "16f4c17f-3a30-5955-ad69-9e9bf5cf2bbf",
           "label": "optical character recognition (OCR)-only processing",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "OCR es la lectura de texto, no la definición de los campos a extraer."
         },
         {
           "id": "fd62ea3a-5b2b-587d-a9cd-0a0e60d38170",
           "label": "a synchronous API call",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Una llamada síncrona no configura el esquema de extracción."
         }
       ],
-      "explanation": "The schema declares field labels/types/descriptions the generative models must locate and extract.",
+      "explanation": "El schema del analyzer define qué campos extraer, su tipo y su descripción.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -881,25 +996,29 @@
         {
           "id": "dd3027a3-5642-50ca-a2d6-adcb8208d89c",
           "label": "endpoint of the model",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "La app consume el endpoint del deployment para enviar solicitudes al modelo."
         },
         {
           "id": "298b592f-956e-5a36-a781-08d34f5493c9",
           "label": "evaluation pipeline of the model",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El evaluation pipeline evalúa calidad; no es el canal de inferencia de la app."
         },
         {
           "id": "98ef27f7-ccb0-560f-a257-3d6f022e885b",
           "label": "Foundry playground",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El playground es para pruebas interactivas, no para la app en producción."
         },
         {
           "id": "eed92b0c-baea-54a5-ac0d-f759d9871d2a",
           "label": "training dataset of the model",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El dataset es para entrenar/validar, no para invocar el modelo."
         }
       ],
-      "explanation": "Deployments expose a dedicated API endpoint authenticated with keys/tokens. Pipelines evaluate offline; playground is a GUI; datasets are static inputs.",
+      "explanation": "Las aplicaciones invocan el modelo desplegado a través de su endpoint.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -911,25 +1030,29 @@
         {
           "id": "74087e02-5312-5067-a9f4-8540e48f48b9",
           "label": "Model catalog",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "El Model catalog permite explorar, comparar y desplegar modelos."
         },
         {
           "id": "6920ee91-f061-50c9-a222-eb217e55019b",
           "label": "Monitor page",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Monitor muestra métricas de los recursos, no el catálogo de modelos."
         },
         {
           "id": "b323d683-04b9-5bab-af73-5ade36103480",
           "label": "Service endpoints page",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Service endpoints lista puntos de conexión, no modelos."
         },
         {
           "id": "ee8add2b-d68b-5f81-ac1b-c325db741188",
           "label": "Solution templates page",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Solution templates son plantillas de soluciones, no el catálogo."
         }
       ],
-      "explanation": "The Model catalog aggregates foundation models (OpenAI, Meta, Mistral, HF) for benchmarking and deployment.",
+      "explanation": "El Model catalog lista los modelos disponibles para comparar y desplegar en Foundry.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -941,25 +1064,29 @@
         {
           "id": "20df9974-f590-5aca-a66c-a257710cc151",
           "label": "recognize_once()",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "recognize_once() transcribe una sola emisión de voz: ideal para un comando."
         },
         {
           "id": "866712f1-a5ee-5241-a619-09330a89539e",
           "label": "speak_text_async(\"Ready\")",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "speak_text_async() sintetiza voz (texto→audio), no reconoce comandos."
         },
         {
           "id": "46ed4f09-06ce-5aee-a94d-ca0faaf17c7f",
           "label": "start_continuous_recognition()",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "start_continuous_recognition() escucha de forma continua; es para dictado largo, no un comando."
         },
         {
           "id": "a5984da5-453d-5e2d-a44e-78679e15301e",
           "label": "start_keyword_recognition()",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "start_keyword_recognition() detecta una palabra clave (wake word); no transcribe el comando completo."
         }
       ],
-      "explanation": "recognize_once() performs a single synchronous STT call — the basic pattern. Continuous/keyword need event handlers or keyword models; speak_text_async is TTS.",
+      "explanation": "recognize_once() ejecuta un único reconocimiento de voz por llamada — el patrón para un comando hablado.",
       "isPinned": false,
       "fixedPosition": null,
       "code": "speech_config = speechsdk.SpeechConfig(subscription=KEY, region=REGION)\naudio_config = speechsdk.audio.AudioConfig(use_default_microphone=True)\nrecognizer = speechsdk.SpeechRecognizer(speech_config=speech_config,\n                                        audio_config=audio_config)\n\nresult = recognizer.[1]"
@@ -972,20 +1099,23 @@
         {
           "id": "a73ec2e5-9989-5a50-ab0f-f6fc90284832",
           "label": "AudioOutputConfig(filename=\"output.wav\")",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "AudioOutputConfig(filename=...) dirige la salida del sintetizador a un archivo WAV."
         },
         {
           "id": "7aed6d6e-90ab-54b0-a53f-235519dbc04a",
           "label": "AudioOutputConfig(stream=stream)",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Con stream el audio queda en memoria; no escribe directamente a archivo."
         },
         {
           "id": "127f88e1-70fa-5bb7-afac-c33f47cf46c0",
           "label": "AudioStreamFormat(wave_stream_format=AudioStreamWaveFormat.PCM)",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "AudioStreamFormat solo describe el formato de audio, no el destino de salida."
         }
       ],
-      "explanation": "AudioOutputConfig(filename=...) routes the synthesized audio straight to a file. A bare stream reference is invalid; AudioStreamFormat only describes format.",
+      "explanation": "Para guardar el audio sintetizado en un archivo se configura AudioOutputConfig con filename.",
       "isPinned": false,
       "fixedPosition": null,
       "code": "speech_config = speechsdk.SpeechConfig(subscription=KEY, region=REGION)\naudio_config = speechsdk.audio.[1]\n\nsynthesizer = speechsdk.SpeechSynthesizer(speech_config=speech_config,\n                                          audio_config=audio_config)\nsynthesizer.speak_text_async(\"Hello\")"
@@ -998,25 +1128,29 @@
         {
           "id": "24083adb-1cfb-597c-a1bc-0df8f42ac3f1",
           "label": "result",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "poller.result() bloquea hasta que termina la operación y devuelve el resultado."
         },
         {
           "id": "8565212b-6bdc-508d-a4ca-23e4e2cc5700",
           "label": "get_results",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "get_results no es un método del poller del SDK de Python."
         },
         {
           "id": "d9229dca-7d31-504a-ad91-deb8d196dd05",
           "label": "status",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "status devuelve el estado de la operación, no el resultado del análisis."
         },
         {
           "id": "d7e046cb-2d6e-565a-ac42-09d4a8aeaae6",
           "label": "wait",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "wait espera sin devolver el resultado; el resultado lo da poller.result()."
         }
       ],
-      "explanation": "poller.result() blocks until the long-running operation finishes and returns the AnalyzeResult. status/wait don't return the payload.",
+      "explanation": "begin_analyze devuelve un poller (operación de larga duración); poller.result() espera y devuelve el análisis.",
       "isPinned": false,
       "fixedPosition": null,
       "code": "poller = client.begin_analyze(\n    analyzer_id=\"prebuilt-invoice\",\n    url=invoice_url,\n)\n\nresult = poller.[1]()"
@@ -1029,30 +1163,35 @@
         {
           "id": "271af888-d3a5-5b1b-aa12-a00a74e039b9",
           "label": "defines the agent’s role and behavior",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Las instrucciones definen el rol y comportamiento del agente: propósito correcto."
         },
         {
           "id": "07b66226-7dd9-5208-a3c0-d30e15919b51",
           "label": "selects which model to use",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "El modelo se elige al crear el deployment, no en las instrucciones."
         },
         {
           "id": "f42684c1-82dc-5f5a-a72c-46b0260d87ce",
           "label": "defines the Azure region where inference occurs",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "La región de inferencia es configuración del recurso, no del prompt."
         },
         {
           "id": "8706caf8-b03f-5ef6-a8d4-36c44797ca3e",
           "label": "defines the tokens per minute (TPM) allocation for the model",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "TPM es una cuota de throughput del despliegue, no una instrucción."
         },
         {
           "id": "8ef9e3f1-2a2a-5224-a865-635d300d7afc",
           "label": "defines constraints on the model’s responses",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Las instrucciones también ponen restricciones (formato, tono, límites): segundo propósito correcto."
         }
       ],
-      "explanation": "Instructions shape role/behavior and constrain responses. Model selection, region and TPM are deployment settings, not prompt instructions.",
+      "explanation": "Las instrucciones fijan el rol/comportamiento del agente y las restricciones de sus respuestas.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1064,25 +1203,29 @@
         {
           "id": "e59d050b-1bd0-5413-a380-52fcb710e837",
           "label": "a base64-encoded image data string",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "El base64 embebido es una forma válida de enviar la imagen en el request."
         },
         {
           "id": "e2672f08-6e2e-58d0-a30f-e9c682528f16",
           "label": "a JSON document that describes the image content",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Un JSON que describe la imagen no es un payload de imagen para el modelo."
         },
         {
           "id": "941d1c81-1092-5ecd-a1d1-1dcaf5f81901",
           "label": "a UTF-8 encoded text description of the image",
-          "isCorrect": false
+          "isCorrect": false,
+          "why": "Una descripción de texto no es la imagen: el modelo necesita los datos de la imagen."
         },
         {
           "id": "c811dedb-2f9b-553d-a9cb-c747d77870df",
           "label": "a publicly accessible URL of the image",
-          "isCorrect": true
+          "isCorrect": true,
+          "why": "Una URL pública de la imagen también es una forma válida de entregarla."
         }
       ],
-      "explanation": "Vision endpoints accept inline base64 data or a public URL. JSON descriptions and text descriptions aren't image payloads.",
+      "explanation": "Los modelos con visión aceptan la imagen como base64 embebido o como URL públicamente accesible.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1103,7 +1246,8 @@
             {
               "id": "dbcbbaa3-158b-5061-a363-bf2e7e0a9b10",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "La autorización se gestiona con identidad/RBAC, no con prompts."
             }
           ]
         },
@@ -1119,7 +1263,8 @@
             {
               "id": "b2c5325e-014c-57aa-a8ee-867fb4c2c182",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "TPM es una cuota de throughput del despliegue; el system prompt no la reduce."
             }
           ]
         },
@@ -1130,7 +1275,8 @@
             {
               "id": "26310517-bf79-53c5-a6fc-1740a1ea27d3",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "El system prompt define rol, tono y reglas: guía el comportamiento del modelo."
             },
             {
               "id": "c6819b7a-b2a9-5ce1-aa2f-8eb405fccaac",
@@ -1141,7 +1287,7 @@
         }
       ],
       "options": [],
-      "explanation": "Authorization is an IAM concern; TPM is an infra rate limit. System prompts only guide model behavior.",
+      "explanation": "El system prompt guía el comportamiento del modelo; no sirve para autorización ni para reducir la cuota TPM.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1162,7 +1308,8 @@
             {
               "id": "d67acf5e-3f25-5267-a108-bf02d3b104c1",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Voice Live devuelve una conversación de voz completa, no solo texto transcrito."
             }
           ]
         },
@@ -1178,7 +1325,8 @@
             {
               "id": "46574cf1-2154-568c-a620-486660fb1502",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Voice Live ya integra STT + LLM + TTS; no hay que implementarlos por separado."
             }
           ]
         },
@@ -1189,7 +1337,8 @@
             {
               "id": "7dd2ca82-8085-51e7-a12a-5b5d32198d04",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Combina los tres pasos en una experiencia conversacional unificada."
             },
             {
               "id": "18a7707e-78e0-5255-a59f-1df789f9e434",
@@ -1200,7 +1349,7 @@
         }
       ],
       "options": [],
-      "explanation": "Voice Live is a managed end-to-end speech-to-speech pipeline — it returns live audio, not just text, and removes integration overhead.",
+      "explanation": "Voice Live integra voz→texto, razonamiento y texto→voz en una sola experiencia conversacional.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1221,7 +1370,8 @@
             {
               "id": "68866be5-a6e6-5b29-a6f7-a44970caa385",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "El modelo ya viene entrenado; en cada solicitud solo se hace inferencia."
             }
           ]
         },
@@ -1237,7 +1387,8 @@
             {
               "id": "f8cec175-235b-5843-aae2-7a74f73f32c4",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "El agente genera respuestas con el modelo; no copia/pega de una base de datos."
             }
           ]
         },
@@ -1248,7 +1399,8 @@
             {
               "id": "a76e12ba-5d00-5899-ae9d-a1c3c85ac48a",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "El agente usa el modelo generativo para interpretar el input y decidir acciones."
             },
             {
               "id": "907031e2-0d22-5391-aa61-c2b0c421f10e",
@@ -1259,7 +1411,7 @@
         }
       ],
       "options": [],
-      "explanation": "Requests run inference with frozen weights; agents synthesize tokens, they don't look up answers. An agent does use an LLM to plan actions.",
+      "explanation": "El agente usa un modelo generativo para decidir acciones; no se reentrena por solicitud ni copia respuestas.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1275,7 +1427,8 @@
             {
               "id": "266a3160-d3a6-5a98-abf0-ae9f4c4d1b62",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Generar la respuesta en tiempo de uso es la fase de inferencia."
             },
             {
               "id": "a8244f99-cea6-5fba-a360-e4c04a662190",
@@ -1296,7 +1449,8 @@
             {
               "id": "579eb8d9-c252-5963-a381-06a47984f005",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "El modelo no copia documentos: genera tokens nuevos según patrones aprendidos."
             }
           ]
         },
@@ -1307,7 +1461,8 @@
             {
               "id": "d98981e3-1dd1-5185-aa1a-138b5a1292f4",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "La generación es una predicción token a token basada en el entrenamiento."
             },
             {
               "id": "bdc106e1-56f6-5a50-a244-721d756a0963",
@@ -1318,7 +1473,7 @@
         }
       ],
       "options": [],
-      "explanation": "Inference = serving requests. Models don't store/copy documents; they predict the next token from learned patterns.",
+      "explanation": "Responder al usuario es inferencia; el modelo genera prediciendo el siguiente token, no copiando documentos.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1334,7 +1489,8 @@
             {
               "id": "098f491f-c97e-5b7e-a9fd-3b51aa6e116e",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Human-in-the-loop asigna responsabilidad humana sobre decisiones de IA: accountability."
             },
             {
               "id": "f30aeaae-2719-5988-a830-600ad39c26c8",
@@ -1355,7 +1511,8 @@
             {
               "id": "7ab85553-dc73-533a-a703-244afdf440e2",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Ir a producción no elimina el monitoreo: es responsabilidad mantenerlo siempre."
             }
           ]
         },
@@ -1371,13 +1528,14 @@
             {
               "id": "18e566ad-a4f5-5316-a49a-d1c18b79e6d9",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Accountability es responsabilidad sobre las DECISIONES del sistema, no declarar el equipo."
             }
           ]
         }
       ],
       "options": [],
-      "explanation": "Accountability needs human review of decisions. Production still requires monitoring; naming the team is transparency, not accountability.",
+      "explanation": "Accountability = humanos responsables de las decisiones del sistema y de su monitoreo continuo.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1398,7 +1556,8 @@
             {
               "id": "13726131-1c88-5d12-ab37-dc2161157cd9",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Temperature se envía por solicitud en la API, no se fija al desplegar."
             }
           ]
         },
@@ -1414,7 +1573,8 @@
             {
               "id": "851ba190-ff5d-58ca-aca5-7368938b4d5d",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Las solicitudes se enrutan por nombre de DEPLOYMENT (un modelo base puede tener varios)."
             }
           ]
         },
@@ -1425,7 +1585,8 @@
             {
               "id": "c69b8709-1ffa-59fa-a590-073581fe9821",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Tras el deployment se interactúa por código y con herramientas como el playground."
             },
             {
               "id": "a88ebda1-183b-5dd9-ac9f-915ab9a7da35",
@@ -1436,7 +1597,7 @@
         }
       ],
       "options": [],
-      "explanation": "Temperature is per-request, not a deployment setting. Requests route by DEPLOYMENT name (a base model can have many deployments). Code and playground both work post-deploy.",
+      "explanation": "Temperature va por solicitud; el routing usa el nombre del DEPLOYMENT; tras desplegar se puede probar por código y herramientas.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1457,7 +1618,8 @@
             {
               "id": "0e7c537f-39b7-5686-aa75-458d3bd270da",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "La precisión global puede ocultar malos resultados en subgrupos (paradoja de la precisión)."
             }
           ]
         },
@@ -1468,7 +1630,8 @@
             {
               "id": "6b8a9fb7-1ae8-5f43-ac04-d9b31a6cdefb",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Evaluar salidas por grupo demográfico para reducir sesgo es justo fairness."
             },
             {
               "id": "e2088e26-e1ec-5885-a725-eb19699979ec",
@@ -1489,13 +1652,14 @@
             {
               "id": "d97d5a5f-32e8-5d34-afb3-3ed946474cc3",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Fairness es equidad de resultados, no que todos reciban siempre lo mismo."
             }
           ]
         }
       ],
       "options": [],
-      "explanation": "Overall accuracy can hide subgroup bias (accuracy paradox). Fairness needs per-group evaluation and equitable — not identical — treatment.",
+      "explanation": "Fairness exige evaluar por grupos (la precisión global puede ocultar sesgo) y buscar equidad, no salidas idénticas.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1516,7 +1680,8 @@
             {
               "id": "0d32673d-da26-5881-a14c-b2c5878b4f28",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Analiza documentos, imágenes, audio y video; no solo PDF."
             }
           ]
         },
@@ -1527,7 +1692,8 @@
             {
               "id": "036803fe-1483-5645-af2c-5082d9322b07",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Los resultados se devuelven estructurados en formato JSON."
             },
             {
               "id": "f613df12-01f4-5f24-a6ba-735f70d7709e",
@@ -1543,7 +1709,8 @@
             {
               "id": "24b49649-7d65-533a-a14e-6cbd3a2e19b8",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Usa OCR como base para extraer campos estructurados de los documentos."
             },
             {
               "id": "cf2186c7-8463-5466-a985-8fbf87a9085e",
@@ -1554,7 +1721,7 @@
         }
       ],
       "options": [],
-      "explanation": "It handles documents, images, audio and video. Results are structured JSON, and OCR is the first step for text extraction.",
+      "explanation": "Content Understanding analiza documentos, imágenes, audio y video, y devuelve resultados JSON usando OCR para el texto.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1570,7 +1737,8 @@
             {
               "id": "be2cb16a-d76c-5bbb-abd8-2f63dfaa10dd",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "auto deja que el modelo decida si invoca o no una herramienta."
             },
             {
               "id": "a98b891e-0af2-544a-a778-e254264b95f3",
@@ -1591,7 +1759,8 @@
             {
               "id": "84679a68-a9f0-5fcc-aab3-bcb80cf64fc7",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "none BLOQUEA las herramientas; el modelo no decide nada."
             }
           ]
         },
@@ -1602,7 +1771,8 @@
             {
               "id": "79e4667e-fd36-53b9-a7bd-b9cca8c49ac6",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "required obliga al agente a llamar al menos una herramienta."
             },
             {
               "id": "17552e42-d01e-5f5a-aba5-1fe81e49a1b4",
@@ -1613,7 +1783,7 @@
         }
       ],
       "options": [],
-      "explanation": "auto = model decides; none = tools blocked (not a decision); required = at least one tool call is mandatory.",
+      "explanation": "tool_choice: auto = el modelo decide; none = herramientas bloqueadas; required = al menos una llamada obligatoria.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1629,7 +1799,8 @@
             {
               "id": "f781751b-56d3-5b53-abcd-7ee752d8dbde",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "En el playground se puede subir una imagen local junto con texto en el mismo mensaje."
             },
             {
               "id": "280fc834-51d7-586a-a6ec-1b9384ced3eb",
@@ -1650,7 +1821,8 @@
             {
               "id": "85a02cb5-f9a9-59d3-a7c9-6674822f57fb",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "La API también acepta URLs públicas de imagen, no solo base64."
             }
           ]
         },
@@ -1666,13 +1838,14 @@
             {
               "id": "7b530d7f-7dd4-5627-aba7-37763005501f",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Las imágenes requieren un modelo con visión, no uno solo de texto."
             }
           ]
         }
       ],
       "options": [],
-      "explanation": "The playground accepts image+text in one message. The API also accepts public URLs. Images require a VISION-enabled model, not text-only.",
+      "explanation": "El playground admite imagen+texto en un mensaje; la API también acepta URLs públicas; las imágenes requieren modelo CON visión.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1693,7 +1866,8 @@
             {
               "id": "992ef432-f723-5a4f-a59d-04006940d43f",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Los modelos base se despliegan tal cual; el fine-tuning es opcional."
             }
           ]
         },
@@ -1704,7 +1878,8 @@
             {
               "id": "83f46f4e-62d1-5977-a5cf-7883a5017db6",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Para probar un modelo del catálogo hay que desplegarlo primero."
             },
             {
               "id": "158b2159-72b2-5f9e-a80b-82795c9067a2",
@@ -1725,13 +1900,14 @@
             {
               "id": "25c5cfdd-fd7d-52a8-ad56-44e114dbe225",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Desplegar no requiere reentrenamiento: el modelo base ya está entrenado."
             }
           ]
         }
       ],
       "options": [],
-      "explanation": "Base models deploy as-is (no training needed), but testing requires an active deployment. Retraining is optional.",
+      "explanation": "Los modelos base se despliegan sin reentrenar; para probarlos en el portal primero hay que desplegarlos.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1752,7 +1928,8 @@
             {
               "id": "bd5a54d6-a235-5993-afff-cc87c3618b32",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Los límites de tokens son configuración de infraestructura; los evaluators miden salidas."
             }
           ]
         },
@@ -1763,7 +1940,8 @@
             {
               "id": "ad81dae6-3b24-5135-a8e1-cb29d3339817",
               "label": "Yes",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Los evaluators evalúan calidad y seguridad de las respuestas generadas."
             },
             {
               "id": "d47c88dd-1443-5bbd-a3b5-1565b637d0ba",
@@ -1784,13 +1962,14 @@
             {
               "id": "b10ce91c-7baa-5407-a4ae-2ab4798bee8f",
               "label": "No",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Evaluar no reentrena: solo produce métricas sobre las salidas."
             }
           ]
         }
       ],
       "options": [],
-      "explanation": "Evaluators score outputs (quality/safety); token limits are infra config. They can't trigger retraining.",
+      "explanation": "Los evaluators miden calidad y seguridad de las respuestas; no sustituyen la configuración ni reentrenan modelos.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -1806,7 +1985,8 @@
             {
               "id": "818312c8-45a6-5c12-a804-220a16707bbb",
               "label": "resource1",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "El subdominio del endpoint es el nombre del recurso de Azure OpenAI: resource1."
             },
             {
               "id": "7289d45a-563e-5a6c-a2f6-a680fea5c0fb",
@@ -1847,13 +2027,14 @@
             {
               "id": "8e77b357-c193-5f7e-ac7d-7895157e1d30",
               "label": "my-mini-gpt",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "El parámetro model recibe el nombre del deployment: my-mini-gpt (no el del modelo base)."
             }
           ]
         }
       ],
       "options": [],
-      "explanation": "Endpoints use the RESOURCE name (resource1.openai.azure.com); the model parameter takes the DEPLOYMENT name (my-mini-gpt), not the base model.",
+      "explanation": "El endpoint usa el nombre del RECURSO (resource1) y el parámetro model usa el nombre del DEPLOYMENT (my-mini-gpt).",
       "isPinned": false,
       "fixedPosition": null,
       "code": "client = AzureOpenAI(\n    base_url=\"https://[1].openai.azure.com/\",\n    api_key=os.environ[\"AZURE_OPENAI_KEY\"],\n    api_version=\"2024-12-01-preview\",\n)\n\nresponse = client.chat.completions.create(\n    model=\"[2]\",\n    messages=[{\"role\": \"user\", \"content\": \"Hello\"}],\n)"
@@ -1870,7 +2051,8 @@
             {
               "id": "48f28df2-896c-5ac5-aea0-4615a9d4c135",
               "label": "Fairness",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Eliminar sesgo algorítmico de datos y predicciones es fairness."
             },
             {
               "id": "cbc456a3-367a-50b0-aed4-ffb9fd369c84",
@@ -1916,7 +2098,8 @@
             {
               "id": "da1c14fa-985c-594a-a90e-4cab5fb89de2",
               "label": "Privacy and security",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Cifrado y control de acceso a registros de clientes es privacy and security."
             },
             {
               "id": "c368253f-a349-57ec-a422-ebcd8ab236ef",
@@ -1962,7 +2145,8 @@
             {
               "id": "3fde2d93-0a07-503e-a273-d3bdee418d81",
               "label": "Transparency",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Informar a los usuarios de que hablan con una IA y documentar límites es transparency."
             },
             {
               "id": "21c9b2b4-d19a-52bc-a3ab-cf8f90e23f35",
@@ -1993,7 +2177,8 @@
             {
               "id": "bef7f710-82f3-5475-a86b-7ea49c932e46",
               "label": "Reliability and safety",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Probar el modelo bajo casos límite y ataques es reliability and safety."
             },
             {
               "id": "ae9ae5ef-3966-5916-a737-7e8d3ca4d2e9",
@@ -2009,7 +2194,7 @@
         }
       ],
       "options": [],
-      "explanation": "Bias evaluation→Fairness; encryption/RBAC→Privacy and security; disclosure/docs→Transparency; stress-testing→Reliability and safety.",
+      "explanation": "Sesgo → fairness; cifrado/RBAC → privacy and security; divulgar que es IA → transparency; stress tests → reliability and safety.",
       "isPinned": false,
       "fixedPosition": null
     },
@@ -2025,7 +2210,8 @@
             {
               "id": "7828598e-9509-5f0d-a524-0ddc3fcf02f1",
               "label": "input_text",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "La pregunta de texto del usuario se envía con el tipo de bloque input_text."
             },
             {
               "id": "d6c79a18-3565-5ded-a050-55757e0500c1",
@@ -2061,7 +2247,8 @@
             {
               "id": "c3a185c4-5e15-5941-aef0-c7dfa382cc54",
               "label": "input_image",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "La imagen se envía con el tipo de bloque input_image (URL o base64)."
             },
             {
               "id": "ea2d1c5d-f865-5e35-a565-273d198c592e",
@@ -2082,7 +2269,7 @@
         }
       ],
       "options": [],
-      "explanation": "Inside input=[], text uses input_text and images use input_image (even when the image comes via image_url). output_* blocks are response-only; input_url doesn't exist.",
+      "explanation": "En la Responses API el texto del usuario va como input_text y la imagen como input_image dentro de content.",
       "isPinned": false,
       "fixedPosition": null,
       "code": "response = client.responses.create(\n    model=\"my-vision-model\",\n    input=[{\n        \"role\": \"user\",\n        \"content\": [\n            {\"type\": \"[1]\", \"text\": user_question},\n            {\"type\": \"[2]\", \"image_url\": {\"url\": image_url}},\n        ],\n    }],\n)"
@@ -2104,7 +2291,8 @@
             {
               "id": "5afe5444-40da-5bf5-a6ca-f5bdf7230782",
               "label": "document analyzer",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Los PDFs de facturas se procesan con el document analyzer (campos estructurados)."
             },
             {
               "id": "5fc203e7-c773-5698-aae9-deec0d59deef",
@@ -2125,7 +2313,8 @@
             {
               "id": "c2c37f86-4d1f-5096-a14d-d8d218b42554",
               "label": "audio analyzer",
-              "isCorrect": true
+              "isCorrect": true,
+              "why": "Las grabaciones WAV se procesan con el audio analyzer (transcripción)."
             },
             {
               "id": "fce0ce8a-5793-5199-adfb-362b8e25f645",
@@ -2146,7 +2335,7 @@
         }
       ],
       "options": [],
-      "explanation": "Invoices are structured paperwork → document analyzer (OCR + layout). Voicemails are audio → audio analyzer (transcription + entities).",
+      "explanation": "Facturas escaneadas → document analyzer; grabaciones de voz → audio analyzer.",
       "isPinned": false,
       "fixedPosition": null
     }
